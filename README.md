@@ -2,13 +2,13 @@
 
 The gRPC contract of Cams: what its agents, its control plane, its data plane and its
 viewer processes say to one another. It comes in two languages, both generated from one
-file, [`hub.proto`](hub.proto). It is under the MPL-2.0, so that code under any licence can
-build against it, copyleft or proprietary.
+file, [`hub.proto`](hub.proto). This file says what is here and how to use it;
+[AGENTS.md](AGENTS.md) says how to change it.
 
 | Path | What it is |
 |---|---|
 | `hub.proto` | The contract. **Source of truth** for both languages. |
-| `pb/` | The Go bindings, generated and committed. Never hand-edited. |
+| `pb/` | The Go bindings, generated and committed. |
 | `wire/` | What both ends of a call agree on that the schema cannot say: the metadata keys (`user`, `stream`, `session-id`), the session tag, and the keepalive each side expects of the other, with `ServerOptions` and `DialOptions`, the gRPC options that apply it. |
 | `CMakeLists.txt` | The C++ half: generates the bindings into the build tree and installs them as the static library `cams::api-cpp`, with a package configuration. |
 
@@ -34,7 +34,7 @@ cmake --install build --prefix <prefix>
 
 then, in a consumer, write `find_package(cams-api 1 CONFIG REQUIRED)` and link
 `cams::api-cpp`. The headers are flat, so a consumer includes `"hub.pb.h"` and
-`"hub.grpc.pb.h"`. `test/consumer/` is such a consumer, and CI builds it. The build needs
+`"hub.grpc.pb.h"`. `test/consumer/` is such a consumer, and CI builds and runs it. The build needs
 CMake 3.25 or newer, a C++17 compiler, `protoc`, `grpc_cpp_plugin`, and `pkg-config` with
 the modules `grpc++` and `protobuf`. The image of [`ci/Dockerfile`](ci/Dockerfile) has all
 of them.
@@ -47,14 +47,16 @@ plugin through the cache, as `PROTOBUF_PROTOC` and `GRPC_CPP_PLUGIN_EXECUTABLE`.
 
 One tag versions both languages: `vX.Y.Z` is the Go module version, the CMake `project()`
 version, and the release whose asset is `cams-api-X.Y.Z.tar.gz`. A major version is a
-contract that broke; within one, fields are added and never renumbered.
+contract that broke: the Go module path then takes a `/vN` suffix, and
+`find_package(cams-api N …)` accepts only that major. Within one, fields are added and
+never renumbered.
 
 A project that uses both languages takes them from the same tag: a schema bumped on one
 side only still compiles on both, and fails at runtime.
 
 ## Licence
 
-[MPL-2.0](LICENSE). The authors are listed in [AUTHORS](AUTHORS). `cmake --install`
-installs the licence with the library, in `share/doc/cams-api/`, because whoever ships a
-binary that links it has to tell its recipients where the source of this part is
-(section 3.2).
+[MPL-2.0](LICENSE), so that code under any licence can build against it, copyleft or
+proprietary. The authors are listed in [AUTHORS](AUTHORS). `cmake --install` installs the
+licence with the library, in `share/doc/cams-api/`, because whoever ships a binary that
+links it has to tell its recipients where the source of this part is (section 3.2).
