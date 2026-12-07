@@ -2,8 +2,7 @@
 
 The gRPC contract of Cams: what its agents, its control plane, its data plane and its
 viewer processes say to one another. It comes in two languages, both generated from one
-file, [`hub.proto`](hub.proto). This file says what is here and how to use it;
-[AGENTS.md](AGENTS.md) says how to change it.
+file, [`hub.proto`](hub.proto).
 
 | Path | What it is |
 |---|---|
