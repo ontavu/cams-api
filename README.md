@@ -23,7 +23,7 @@ import (
 
 ## C++
 
-The C++ bindings are **never committed**. The output of `grpc_cpp_plugin` is tied to
+The C++ bindings are **not committed**. The output of `grpc_cpp_plugin` is tied to
 the gRPC it is compiled against, so a committed copy would disagree with somebody's
 toolchain. Build and install them with the gRPC you link:
 
@@ -52,7 +52,8 @@ contract that broke: the Go module path then takes a `/vN` suffix, and
 never renumbered.
 
 A project that uses both languages takes them from the same tag: a schema bumped on one
-side only still compiles on both, and fails at runtime.
+side only still compiles on both, and misbehaves at runtime: what one side added, the
+other refuses or ignores.
 
 ## Licence
 

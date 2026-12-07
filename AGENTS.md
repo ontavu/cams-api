@@ -1,8 +1,8 @@
 # cams-api
 
 Read [README.md](README.md) first: it says what the contract holds, in which languages,
-and how each is consumed. This file holds the rules for changing it, and the two do not
-repeat each other: see [The documents here](#the-documents-here).
+and how each is consumed. This file holds the rules for changing it;
+[The documents here](#the-documents-here) says which of the two owns what.
 
 ## Commands
 
@@ -19,29 +19,32 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w \
     cams-api-ci ci/check.sh
 ```
 
-`--user` keeps the files the run writes, `.git` included, owned by you rather than by
-root. Without a command, and with `-it`, the same `docker run` opens a shell in the image.
+`--user` runs the checks as the owner of the checkout: as root, git refuses the repository
+as somebody else's and `ci/check.sh` dies on its first `git status`, and whatever the run
+wrote, `.git` included, would be root's. Without a command, and with `-it`, the same `docker run` opens a shell in the image.
 `.github/workflows/ci.yml` runs these two commands. It builds the image on every run rather
 than pulling one, so a change to `ci/Dockerfile` is checked by the run of that change. Add a
-check to the script, never to the workflow alone.
+check to the script, never to the workflow alone; the one exception is the release's
+comparison of the tag with the CMake version, which needs a tag and so lives in
+`release.yml`.
 
 The Ubuntu release `ci/Dockerfile` starts from is what pins that `protoc`: moving to
-another one means regenerating `pb/` in the same commit, and any other `protoc` makes
-`ci/check.sh` fail on the version stamped into `pb/`.
+another one means regenerating `pb/` in the same commit.
 
 ## `hub.proto` is the source of truth
 
-Both ends of every wire are generated from that single file, and the schema is the only
-place where the two languages meet, which makes it the most expensive file in the project
-to get wrong. What `wire/` holds is contract on the same terms, for the reason its package
-comment gives: a key spelled differently on one side compiles everywhere and fails at
-runtime.
+Both ends of every wire are generated from that single file, which makes it the most
+expensive file in the project to get wrong. The only other place the two languages meet
+is `wire/`, which C++ cannot import and spells by hand: it is contract on the same terms,
+for the reason its package comment gives -- a key spelled differently on one side compiles
+everywhere and fails at runtime.
 
 1. **A protocol change starts in `hub.proto`, never in generated code.** Editing
    `pb/*.pb.go` by hand is always wrong: the next generation silently reverts it, and the
    two languages drift apart.
-2. **Regenerate the Go bindings in the same commit.** `ci/check.sh` fails when the
-   committed bindings no longer match the schema.
+2. **Regenerate the Go bindings in the same commit, and never commit the C++ ones**
+   ([the README](README.md#c) says why). `ci/check.sh` fails when the committed Go
+   bindings no longer match the schema.
 3. **Field numbers are the contract, field names are not.** Renaming a field costs nothing
    on the wire; renumbering one, or recycling a retired number, breaks every deployed agent.
    `reserved` what you retire.
@@ -55,8 +58,10 @@ GOBIN="$PWD/.bin" go install tool      # the two plugins, at the versions go.mod
 PATH="$PWD/.bin:$PATH" go generate ./...
 ```
 
-Run them in a shell in the same image, for the reason above. `go generate` runs the
-directive in `pb/doc.go`, which is where the `protoc` command line is.
+Run them in a shell in the image of `ci/Dockerfile` -- the `docker run` of
+[Commands](#commands), with `-it` and no command -- for the reason given there.
+`go generate` runs the directive in `pb/doc.go`, which is where the `protoc` command line
+is.
 
 One trap:
 
@@ -65,8 +70,10 @@ One trap:
   `google.golang.org/grpc` that `go.mod` pins has neither. Regenerating with newer plugins
   therefore requires bumping the runtimes in `go.mod` in the same change, or the module
   stops compiling. That is why the plugins are `tool` directives in `go.mod` rather than
-  whatever is on `PATH`: `protoc-gen-go` lives in the module of the protobuf runtime, so
-  pinning the plugin pins the runtime.
+  whatever is on `PATH`: each is pinned by the module graph, and `protoc-gen-go` lives in
+  the module of the protobuf runtime, so pinning it pins that runtime too.
+  `protoc-gen-go-grpc` is a module of its own, and moves the grpc runtime only as far as its
+  own `go.mod` requires, which is why the pair is bumped by hand.
 
 ## Releases
 
@@ -75,7 +82,8 @@ A release is a tag, `vX.Y.Z`, and it names both languages at once:
 1. Set `project(cams-api VERSION X.Y.Z ...)` in `CMakeLists.txt`, and commit.
 2. Tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` runs `ci/check.sh`,
    refuses a tag that disagrees with the CMake version, and creates the release. The release
-   carries the source asset the README names, built with `git archive`, and its `.sha256`.
+   carries the source asset [the README names](README.md#versions), built with
+   `git archive`, and its `.sha256`.
 
 When the release run of a tag fails for a reason outside the tag -- the CI image, a
 runner -- start the **Release** workflow by hand from the Actions tab, with that tag as
