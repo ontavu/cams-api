@@ -145,9 +145,9 @@ The gRPC and protobuf runtimes, and nothing of `github.com/ontavu`: the contract
 * **The README is what the contract is and how to consume it; this file is how to change
   it.** A fact lives in the one that owns it and is linked from the other: the README does
   not say what a change must not do, and this file does not say how a consumer builds.
-* **They name what this repository is, and what it depends on: never what depends on
-  it.** A consumer's files, build and procedures are that consumer's to document, and a
-  mention of them here is wrong the day they move. This holds for comments as much as for
-  these two files. The parties of the protocol -- agents, hub, control plane, data plane,
-  viewers -- are not consumers but the contract's own vocabulary, which `hub.proto` is
-  written in.
+* **They name what this repository is, and what it depends on: never what depends on it.**
+  A consumer's files, build and procedures are that consumer's to document, and a mention
+  of them here is wrong the day they move. This holds for comments as much as for these
+  two files. The parties of the protocol -- agents, hub, control plane, data plane,
+  viewers, the proxy in front of the hub, and the persons who call it -- are not consumers
+  but the contract's own vocabulary, which `hub.proto` is written in.

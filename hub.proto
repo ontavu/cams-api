@@ -15,8 +15,19 @@ message Status {
   string status = 2;
 }
 
+// A camera, as the hub names it everywhere: in a call, in a URL, on disk.
 message StreamId {
+  // Whose camera it is: the subject, at the hub's identity provider, of the
+  // person who owns it. Never who is asking.
+  //
+  // Ignored when an agent sends it. The proxy writes the person the agent acts
+  // for into the call's metadata, under wire.KeyUser, from the credential it
+  // verified, and that is the only authority: an agent sends it empty, and one
+  // that predates this sends the account its certificate named, which the hub
+  // does not read.
   string user = 1;
+
+  // The camera, as its agent names it: its ONVIF endpoint reference.
   string stream = 2;
 }
 
@@ -133,8 +144,9 @@ message RegisterRequest {
 
 
 
-// The service is dedicated to admins
-// It pilots the agents on the field from the cloud
+// The service is a person's: it starts and stops a camera, which the hub asks
+// of the agent that serves it. Who may drive which camera is the hub's to
+// decide, from who calls, which no field carries.
 service Viewer {
   rpc Play(PlayRequest) returns (None) {}
   rpc Pause(PauseRequest) returns (None) {}
@@ -234,4 +246,156 @@ message MediaChunk {
   // sent. Sending it here is what lets the relay answer a viewer before any
   // media has been produced.
   string codec = 5;
+}
+
+
+
+
+// The services below are a person's, not an agent's: what a person keeps of
+// their own, from a browser or from a terminal. Who calls is never a field: the
+// hub reads it from what the proxy verified, and every call is about the
+// caller's own agents and cameras.
+
+// A person's agents. Each is a credential the hub issued and can revoke: a
+// token, or a certificate the hub signed. An agent keeps its id when it moves
+// from one to the other, and with it the cameras bound to it.
+service Agents {
+  // A new agent, with a token. The answer is the only place the token ever
+  // appears: the hub keeps a hash of it, and a lost token is replaced, not
+  // recovered.
+  rpc Add(AddAgentRequest) returns (AgentToken) {}
+
+  // A new token for an agent, which ends its credential at once, token or
+  // certificate: to rotate a token, or to leave a certificate for one.
+  rpc Token(AgentTokenRequest) returns (AgentToken) {}
+
+  // A certificate the hub signs from the agent's own request, which ends the
+  // agent's credential at once. Names an agent to move it to a certificate, or
+  // none to add a new one.
+  rpc Certify(CertifyAgentRequest) returns (AgentCertificate) {}
+
+  // The caller's agents.
+  rpc List(ListAgentsRequest) returns (ListAgentsResponse) {}
+
+  // The agent goes: its credential ends at once and its connection with it,
+  // and its cameras are released.
+  rpc Revoke(RevokeAgentRequest) returns (None) {}
+}
+
+enum AgentCredential {
+  AGENT_CREDENTIAL_UNSPECIFIED = 0;
+  AGENT_CREDENTIAL_TOKEN = 1;
+  AGENT_CREDENTIAL_CERTIFICATE = 2;
+}
+
+message Agent {
+  // The hub's name for it, which the person never chooses.
+  string id = 1;
+
+  // The person's name for it: "home", "the warehouse".
+  string label = 2;
+
+  AgentCredential credential = 3;
+
+  // The SHA-256 of its certificate, in lowercase hexadecimal, when its
+  // credential is one: what the person compares with the certificate the agent
+  // holds.
+  string fingerprint = 4;
+
+  // When it was added, and when its credential was last presented, in seconds
+  // since the Unix epoch; zero for never.
+  int64 created_unix = 5;
+  int64 seen_unix = 6;
+
+  // Whether it holds a connection to the hub now.
+  bool online = 7;
+}
+
+message AddAgentRequest {
+  string label = 1;
+}
+
+message AgentTokenRequest {
+  string id = 1;
+}
+
+message AgentToken {
+  Agent agent = 1;
+
+  // What the agent presents, as a bearer token, on every call. Shown once.
+  string token = 2;
+}
+
+message CertifyAgentRequest {
+  // The agent to move to a certificate; empty for a new one.
+  string id = 1;
+
+  // A new agent's label; ignored when id names one.
+  string label = 2;
+
+  // The agent's certificate request, PEM. The hub takes its key and nothing
+  // else: the names in the certificate are the hub's.
+  string request_pem = 3;
+}
+
+message AgentCertificate {
+  Agent agent = 1;
+
+  // The agent's certificate, and the authority that signed it, PEM.
+  string certificate_pem = 2;
+  string authority_pem = 3;
+}
+
+message ListAgentsRequest {}
+
+message ListAgentsResponse {
+  repeated Agent agents = 1;
+}
+
+message RevokeAgentRequest {
+  string id = 1;
+}
+
+
+
+
+// A person's cameras: those their agents registered. A camera is bound to the
+// agent that first registered it, and to no other, until the person releases
+// it; an agent uploads only the cameras bound to it.
+service Cameras {
+  // The caller's cameras.
+  rpc List(ListCamerasRequest) returns (ListCamerasResponse) {}
+
+  // The camera is no longer bound to its agent, so that another of the
+  // person's agents may register it.
+  rpc Release(ReleaseCameraRequest) returns (None) {}
+}
+
+message Camera {
+  StreamId id = 1;
+
+  // The agent it is bound to.
+  string agent_id = 2;
+
+  // Whether that agent announces it now. A camera stays bound when it is not.
+  bool registered = 3;
+
+  // Its last registration, in seconds since the Unix epoch.
+  int64 seen_unix = 4;
+
+  // What it was last seen producing, as RegisterRequest says it.
+  VideoEncoding encoding = 5;
+  uint32 width = 6;
+  uint32 height = 7;
+}
+
+message ListCamerasRequest {}
+
+message ListCamerasResponse {
+  repeated Camera cameras = 1;
+}
+
+message ReleaseCameraRequest {
+  // One of the caller's cameras: its user is the caller, or empty.
+  StreamId id = 1;
 }

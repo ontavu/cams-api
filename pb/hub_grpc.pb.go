@@ -649,3 +649,396 @@ var LiveViewer_ServiceDesc = grpc.ServiceDesc{
 	},
 	Metadata: "hub.proto",
 }
+
+const (
+	Agents_Add_FullMethodName     = "/cams.api.hub.Agents/Add"
+	Agents_Token_FullMethodName   = "/cams.api.hub.Agents/Token"
+	Agents_Certify_FullMethodName = "/cams.api.hub.Agents/Certify"
+	Agents_List_FullMethodName    = "/cams.api.hub.Agents/List"
+	Agents_Revoke_FullMethodName  = "/cams.api.hub.Agents/Revoke"
+)
+
+// AgentsClient is the client API for Agents service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type AgentsClient interface {
+	// A new agent, with a token. The answer is the only place the token ever
+	// appears: the hub keeps a hash of it, and a lost token is replaced, not
+	// recovered.
+	Add(ctx context.Context, in *AddAgentRequest, opts ...grpc.CallOption) (*AgentToken, error)
+	// A new token for an agent, which ends its credential at once, token or
+	// certificate: to rotate a token, or to leave a certificate for one.
+	Token(ctx context.Context, in *AgentTokenRequest, opts ...grpc.CallOption) (*AgentToken, error)
+	// A certificate the hub signs from the agent's own request, which ends the
+	// agent's credential at once. Names an agent to move it to a certificate, or
+	// none to add a new one.
+	Certify(ctx context.Context, in *CertifyAgentRequest, opts ...grpc.CallOption) (*AgentCertificate, error)
+	// The caller's agents.
+	List(ctx context.Context, in *ListAgentsRequest, opts ...grpc.CallOption) (*ListAgentsResponse, error)
+	// The agent goes: its credential ends at once and its connection with it,
+	// and its cameras are released.
+	Revoke(ctx context.Context, in *RevokeAgentRequest, opts ...grpc.CallOption) (*None, error)
+}
+
+type agentsClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewAgentsClient(cc grpc.ClientConnInterface) AgentsClient {
+	return &agentsClient{cc}
+}
+
+func (c *agentsClient) Add(ctx context.Context, in *AddAgentRequest, opts ...grpc.CallOption) (*AgentToken, error) {
+	out := new(AgentToken)
+	err := c.cc.Invoke(ctx, Agents_Add_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentsClient) Token(ctx context.Context, in *AgentTokenRequest, opts ...grpc.CallOption) (*AgentToken, error) {
+	out := new(AgentToken)
+	err := c.cc.Invoke(ctx, Agents_Token_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentsClient) Certify(ctx context.Context, in *CertifyAgentRequest, opts ...grpc.CallOption) (*AgentCertificate, error) {
+	out := new(AgentCertificate)
+	err := c.cc.Invoke(ctx, Agents_Certify_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentsClient) List(ctx context.Context, in *ListAgentsRequest, opts ...grpc.CallOption) (*ListAgentsResponse, error) {
+	out := new(ListAgentsResponse)
+	err := c.cc.Invoke(ctx, Agents_List_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentsClient) Revoke(ctx context.Context, in *RevokeAgentRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Agents_Revoke_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// AgentsServer is the server API for Agents service.
+// All implementations must embed UnimplementedAgentsServer
+// for forward compatibility
+type AgentsServer interface {
+	// A new agent, with a token. The answer is the only place the token ever
+	// appears: the hub keeps a hash of it, and a lost token is replaced, not
+	// recovered.
+	Add(context.Context, *AddAgentRequest) (*AgentToken, error)
+	// A new token for an agent, which ends its credential at once, token or
+	// certificate: to rotate a token, or to leave a certificate for one.
+	Token(context.Context, *AgentTokenRequest) (*AgentToken, error)
+	// A certificate the hub signs from the agent's own request, which ends the
+	// agent's credential at once. Names an agent to move it to a certificate, or
+	// none to add a new one.
+	Certify(context.Context, *CertifyAgentRequest) (*AgentCertificate, error)
+	// The caller's agents.
+	List(context.Context, *ListAgentsRequest) (*ListAgentsResponse, error)
+	// The agent goes: its credential ends at once and its connection with it,
+	// and its cameras are released.
+	Revoke(context.Context, *RevokeAgentRequest) (*None, error)
+	mustEmbedUnimplementedAgentsServer()
+}
+
+// UnimplementedAgentsServer must be embedded to have forward compatible implementations.
+type UnimplementedAgentsServer struct {
+}
+
+func (UnimplementedAgentsServer) Add(context.Context, *AddAgentRequest) (*AgentToken, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Add not implemented")
+}
+func (UnimplementedAgentsServer) Token(context.Context, *AgentTokenRequest) (*AgentToken, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Token not implemented")
+}
+func (UnimplementedAgentsServer) Certify(context.Context, *CertifyAgentRequest) (*AgentCertificate, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Certify not implemented")
+}
+func (UnimplementedAgentsServer) List(context.Context, *ListAgentsRequest) (*ListAgentsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedAgentsServer) Revoke(context.Context, *RevokeAgentRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Revoke not implemented")
+}
+func (UnimplementedAgentsServer) mustEmbedUnimplementedAgentsServer() {}
+
+// UnsafeAgentsServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to AgentsServer will
+// result in compilation errors.
+type UnsafeAgentsServer interface {
+	mustEmbedUnimplementedAgentsServer()
+}
+
+func RegisterAgentsServer(s grpc.ServiceRegistrar, srv AgentsServer) {
+	s.RegisterService(&Agents_ServiceDesc, srv)
+}
+
+func _Agents_Add_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentsServer).Add(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agents_Add_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentsServer).Add(ctx, req.(*AddAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Agents_Token_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AgentTokenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentsServer).Token(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agents_Token_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentsServer).Token(ctx, req.(*AgentTokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Agents_Certify_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CertifyAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentsServer).Certify(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agents_Certify_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentsServer).Certify(ctx, req.(*CertifyAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Agents_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAgentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentsServer).List(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agents_List_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentsServer).List(ctx, req.(*ListAgentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Agents_Revoke_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentsServer).Revoke(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agents_Revoke_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentsServer).Revoke(ctx, req.(*RevokeAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Agents_ServiceDesc is the grpc.ServiceDesc for Agents service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Agents_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.Agents",
+	HandlerType: (*AgentsServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Add",
+			Handler:    _Agents_Add_Handler,
+		},
+		{
+			MethodName: "Token",
+			Handler:    _Agents_Token_Handler,
+		},
+		{
+			MethodName: "Certify",
+			Handler:    _Agents_Certify_Handler,
+		},
+		{
+			MethodName: "List",
+			Handler:    _Agents_List_Handler,
+		},
+		{
+			MethodName: "Revoke",
+			Handler:    _Agents_Revoke_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}
+
+const (
+	Cameras_List_FullMethodName    = "/cams.api.hub.Cameras/List"
+	Cameras_Release_FullMethodName = "/cams.api.hub.Cameras/Release"
+)
+
+// CamerasClient is the client API for Cameras service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type CamerasClient interface {
+	// The caller's cameras.
+	List(ctx context.Context, in *ListCamerasRequest, opts ...grpc.CallOption) (*ListCamerasResponse, error)
+	// The camera is no longer bound to its agent, so that another of the
+	// person's agents may register it.
+	Release(ctx context.Context, in *ReleaseCameraRequest, opts ...grpc.CallOption) (*None, error)
+}
+
+type camerasClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewCamerasClient(cc grpc.ClientConnInterface) CamerasClient {
+	return &camerasClient{cc}
+}
+
+func (c *camerasClient) List(ctx context.Context, in *ListCamerasRequest, opts ...grpc.CallOption) (*ListCamerasResponse, error) {
+	out := new(ListCamerasResponse)
+	err := c.cc.Invoke(ctx, Cameras_List_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *camerasClient) Release(ctx context.Context, in *ReleaseCameraRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Cameras_Release_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CamerasServer is the server API for Cameras service.
+// All implementations must embed UnimplementedCamerasServer
+// for forward compatibility
+type CamerasServer interface {
+	// The caller's cameras.
+	List(context.Context, *ListCamerasRequest) (*ListCamerasResponse, error)
+	// The camera is no longer bound to its agent, so that another of the
+	// person's agents may register it.
+	Release(context.Context, *ReleaseCameraRequest) (*None, error)
+	mustEmbedUnimplementedCamerasServer()
+}
+
+// UnimplementedCamerasServer must be embedded to have forward compatible implementations.
+type UnimplementedCamerasServer struct {
+}
+
+func (UnimplementedCamerasServer) List(context.Context, *ListCamerasRequest) (*ListCamerasResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedCamerasServer) Release(context.Context, *ReleaseCameraRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Release not implemented")
+}
+func (UnimplementedCamerasServer) mustEmbedUnimplementedCamerasServer() {}
+
+// UnsafeCamerasServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to CamerasServer will
+// result in compilation errors.
+type UnsafeCamerasServer interface {
+	mustEmbedUnimplementedCamerasServer()
+}
+
+func RegisterCamerasServer(s grpc.ServiceRegistrar, srv CamerasServer) {
+	s.RegisterService(&Cameras_ServiceDesc, srv)
+}
+
+func _Cameras_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCamerasRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CamerasServer).List(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cameras_List_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CamerasServer).List(ctx, req.(*ListCamerasRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Cameras_Release_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReleaseCameraRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CamerasServer).Release(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cameras_Release_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CamerasServer).Release(ctx, req.(*ReleaseCameraRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Cameras_ServiceDesc is the grpc.ServiceDesc for Cameras service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Cameras_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.Cameras",
+	HandlerType: (*CamerasServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "List",
+			Handler:    _Cameras_List_Handler,
+		},
+		{
+			MethodName: "Release",
+			Handler:    _Cameras_Release_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}

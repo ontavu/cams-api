@@ -17,6 +17,9 @@ package wire
 // much as the schema is: a party in C++, which cannot import them, spells the
 // same strings, and renaming one breaks every deployed agent.
 const (
+	// KeyUser is whose camera a call is about: its owner's subject, as
+	// StreamId.user. On an agent's call the proxy in front of the hub writes
+	// it, from the credential it verified, over anything the agent sent.
 	KeyUser   string = "user"
 	KeyStream        = "stream"
 

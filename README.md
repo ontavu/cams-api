@@ -1,8 +1,9 @@
 # cams-api
 
 The gRPC contract of Cams: what its agents, its control plane, its data plane and its
-viewer processes say to one another. It comes in two languages, both generated from one
-file, [`hub.proto`](hub.proto).
+viewer processes say to one another, and what a person asks of the hub about their own
+agents and cameras. It comes in two languages, both generated from one file,
+[`hub.proto`](hub.proto).
 
 | Path | What it is |
 |---|---|
