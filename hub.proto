@@ -416,3 +416,278 @@ message ReleaseCameraRequest {
   // One of the caller's cameras: its user is the caller, or empty.
   StreamId id = 1;
 }
+
+
+
+
+// Whom a person's cameras are shared with, and the circles people gather each
+// other into. A camera is shared with a person, by an invitation they accept,
+// or with a circle, and whoever is in the circle may watch it; a circle is
+// joined by an invitation too. Each answer is about the caller: their own
+// cameras and circles, and what was shared with them.
+//
+// A code is a secret: the answer to Invite is the only place it ever appears,
+// the hub keeps a hash of it, and whoever holds it may accept it, once a use.
+// The hub refuses a code it cannot honour -- unknown, expired, used up,
+// withdrawn, or the caller's own -- with NOT_FOUND alike, and says nothing of
+// which.
+service Sharing {
+  // An invitation to watch one of the caller's cameras, or to join one of the
+  // caller's circles. The answer carries its code.
+  rpc Invite(InviteRequest) returns (InviteAnswer) {}
+
+  // The caller's invitations that may still be accepted.
+  rpc Invitations(InvitationsRequest) returns (InvitationsResponse) {}
+
+  // The invitation can no longer be accepted. What it granted stays granted.
+  rpc Withdraw(WithdrawRequest) returns (None) {}
+
+  // What a code offers, without accepting it.
+  rpc Peek(CodeRequest) returns (Offer) {}
+
+  // The code is accepted, by the caller, which uses it once; the answer is what
+  // it granted.
+  rpc Accept(CodeRequest) returns (Offer) {}
+
+  // A circle of the caller's own, with nobody in it yet.
+  rpc CreateCircle(CreateCircleRequest) returns (Circle) {}
+
+  // The circles the caller owns, and those the caller is in.
+  rpc Circles(CirclesRequest) returns (CirclesResponse) {}
+
+  rpc RenameCircle(RenameCircleRequest) returns (None) {}
+
+  // The circle goes, and with it what was shared with it and every membership.
+  rpc DeleteCircle(DeleteCircleRequest) returns (None) {}
+
+  // Who is in one of the caller's circles.
+  rpc Members(MembersRequest) returns (MembersResponse) {}
+
+  // A member leaves a circle: removed by its owner, or leaving it, when the
+  // member is the caller.
+  rpc Remove(RemoveRequest) returns (None) {}
+
+  // One of the caller's cameras is shared with a circle the caller owns or is
+  // in, and whoever is in it may watch the camera.
+  rpc Share(ShareRequest) returns (None) {}
+
+  // One of the caller's cameras is no longer shared with a person or a circle.
+  rpc Unshare(UnshareRequest) returns (None) {}
+
+  // Whom one of the caller's cameras is shared with.
+  rpc Shares(SharesRequest) returns (SharesResponse) {}
+
+  // The cameras of others the caller may watch.
+  rpc SharedWithMe(SharedWithMeRequest) returns (SharedWithMeResponse) {}
+}
+
+message InviteRequest {
+  // What the invitation is to: one of the caller's cameras, or one of the
+  // caller's circles, by its id.
+  oneof target {
+    StreamId camera = 1;
+    string circle = 2;
+  }
+
+  // The caller's name for whoever accepts it, which they never see: "my
+  // sister", "the neighbours at 12".
+  string label = 3;
+
+  // What whoever holds the code is told of it, before and after accepting it.
+  string note = 4;
+
+  // How many people may accept it: 1 when zero.
+  uint32 uses = 5;
+
+  // How long it may be accepted, in seconds: the hub's longest when zero.
+  uint32 valid_seconds = 6;
+
+  // How long what it grants lasts once accepted, in seconds: for good when
+  // zero.
+  uint32 share_seconds = 7;
+}
+
+message Invitation {
+  string id = 1;
+
+  oneof target {
+    StreamId camera = 2;
+    string circle = 3;
+  }
+
+  string label = 4;
+  string note = 5;
+
+  // How many more people may accept it.
+  uint32 uses_left = 6;
+
+  // In seconds since the Unix epoch.
+  int64 created_unix = 7;
+  int64 expires_unix = 8;
+
+  // How long what it grants lasts once accepted, in seconds: for good when
+  // zero.
+  uint32 share_seconds = 9;
+}
+
+message InviteAnswer {
+  Invitation invitation = 1;
+
+  // What the invited person is given, as it is or in a link. Shown once.
+  string code = 2;
+}
+
+message InvitationsRequest {}
+
+message InvitationsResponse {
+  repeated Invitation invitations = 1;
+}
+
+message WithdrawRequest {
+  string id = 1;
+}
+
+message CodeRequest {
+  string code = 1;
+}
+
+// What a code offers, as whoever holds it sees it.
+message Offer {
+  // The subject of the person who made the invitation.
+  string inviter = 1;
+
+  // A camera to watch, or a circle to join, which the code names by nothing
+  // but its note: the circle's label is its owner's.
+  oneof target {
+    StreamId camera = 2;
+    bool circle = 3;
+  }
+
+  string note = 4;
+
+  // When what it grants ends, in seconds since the Unix epoch: zero for never.
+  // Peek counts from now, and Accept from the moment it was accepted.
+  int64 expires_unix = 5;
+}
+
+message Circle {
+  string id = 1;
+
+  // The owner's name for it, which only the owner sees.
+  string label = 2;
+
+  // The subject of its owner.
+  string owner = 3;
+
+  // How many are in it, which only the owner sees.
+  uint32 members = 4;
+
+  // For a circle the caller is in, the note of the invitation that brought
+  // them into it, and when their membership ends, in seconds since the Unix
+  // epoch: zero for never.
+  string note = 5;
+  int64 expires_unix = 6;
+}
+
+message CreateCircleRequest {
+  string label = 1;
+}
+
+message CirclesRequest {}
+
+message CirclesResponse {
+  repeated Circle circles = 1;
+}
+
+message RenameCircleRequest {
+  string id = 1;
+  string label = 2;
+}
+
+message DeleteCircleRequest {
+  string id = 1;
+}
+
+message MembersRequest {
+  string circle = 1;
+}
+
+message Member {
+  string subject = 1;
+
+  // The owner's name for them: the label of the invitation they accepted.
+  string label = 2;
+
+  // In seconds since the Unix epoch; expires_unix is zero for never.
+  int64 since_unix = 3;
+  int64 expires_unix = 4;
+}
+
+message MembersResponse {
+  repeated Member members = 1;
+}
+
+message RemoveRequest {
+  string circle = 1;
+
+  // The member's subject: any member's, for the circle's owner; the caller's
+  // own, or empty, to leave a circle the caller is in.
+  string subject = 2;
+}
+
+message ShareRequest {
+  // One of the caller's cameras: its user is the caller, or empty.
+  StreamId camera = 1;
+
+  string circle = 2;
+
+  // How long the share lasts, in seconds: for good when zero.
+  uint32 share_seconds = 3;
+}
+
+message UnshareRequest {
+  StreamId camera = 1;
+
+  // A person, by their subject, or a circle, by its id.
+  oneof whom {
+    string person = 2;
+    string circle = 3;
+  }
+}
+
+message SharesRequest {
+  StreamId camera = 1;
+}
+
+// One person, or one circle, a camera is shared with.
+message Share {
+  oneof whom {
+    string person = 1;
+    string circle = 2;
+  }
+
+  // The owner's name for them: an invitation's label, or the circle's.
+  string label = 3;
+
+  // In seconds since the Unix epoch: zero for never.
+  int64 expires_unix = 4;
+}
+
+message SharesResponse {
+  repeated Share shares = 1;
+}
+
+message SharedWithMeRequest {}
+
+// A camera of somebody else's the caller may watch.
+message SharedCamera {
+  // Whose camera it is is its user.
+  StreamId id = 1;
+
+  // The note of the invitation it came with, when it came with one.
+  string note = 2;
+}
+
+message SharedWithMeResponse {
+  repeated SharedCamera cameras = 1;
+}

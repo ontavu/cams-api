@@ -1052,3 +1052,647 @@ var Cameras_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "hub.proto",
 }
+
+const (
+	Sharing_Invite_FullMethodName       = "/cams.api.hub.Sharing/Invite"
+	Sharing_Invitations_FullMethodName  = "/cams.api.hub.Sharing/Invitations"
+	Sharing_Withdraw_FullMethodName     = "/cams.api.hub.Sharing/Withdraw"
+	Sharing_Peek_FullMethodName         = "/cams.api.hub.Sharing/Peek"
+	Sharing_Accept_FullMethodName       = "/cams.api.hub.Sharing/Accept"
+	Sharing_CreateCircle_FullMethodName = "/cams.api.hub.Sharing/CreateCircle"
+	Sharing_Circles_FullMethodName      = "/cams.api.hub.Sharing/Circles"
+	Sharing_RenameCircle_FullMethodName = "/cams.api.hub.Sharing/RenameCircle"
+	Sharing_DeleteCircle_FullMethodName = "/cams.api.hub.Sharing/DeleteCircle"
+	Sharing_Members_FullMethodName      = "/cams.api.hub.Sharing/Members"
+	Sharing_Remove_FullMethodName       = "/cams.api.hub.Sharing/Remove"
+	Sharing_Share_FullMethodName        = "/cams.api.hub.Sharing/Share"
+	Sharing_Unshare_FullMethodName      = "/cams.api.hub.Sharing/Unshare"
+	Sharing_Shares_FullMethodName       = "/cams.api.hub.Sharing/Shares"
+	Sharing_SharedWithMe_FullMethodName = "/cams.api.hub.Sharing/SharedWithMe"
+)
+
+// SharingClient is the client API for Sharing service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type SharingClient interface {
+	// An invitation to watch one of the caller's cameras, or to join one of the
+	// caller's circles. The answer carries its code.
+	Invite(ctx context.Context, in *InviteRequest, opts ...grpc.CallOption) (*InviteAnswer, error)
+	// The caller's invitations that may still be accepted.
+	Invitations(ctx context.Context, in *InvitationsRequest, opts ...grpc.CallOption) (*InvitationsResponse, error)
+	// The invitation can no longer be accepted. What it granted stays granted.
+	Withdraw(ctx context.Context, in *WithdrawRequest, opts ...grpc.CallOption) (*None, error)
+	// What a code offers, without accepting it.
+	Peek(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*Offer, error)
+	// The code is accepted, by the caller, which uses it once; the answer is what
+	// it granted.
+	Accept(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*Offer, error)
+	// A circle of the caller's own, with nobody in it yet.
+	CreateCircle(ctx context.Context, in *CreateCircleRequest, opts ...grpc.CallOption) (*Circle, error)
+	// The circles the caller owns, and those the caller is in.
+	Circles(ctx context.Context, in *CirclesRequest, opts ...grpc.CallOption) (*CirclesResponse, error)
+	RenameCircle(ctx context.Context, in *RenameCircleRequest, opts ...grpc.CallOption) (*None, error)
+	// The circle goes, and with it what was shared with it and every membership.
+	DeleteCircle(ctx context.Context, in *DeleteCircleRequest, opts ...grpc.CallOption) (*None, error)
+	// Who is in one of the caller's circles.
+	Members(ctx context.Context, in *MembersRequest, opts ...grpc.CallOption) (*MembersResponse, error)
+	// A member leaves a circle: removed by its owner, or leaving it, when the
+	// member is the caller.
+	Remove(ctx context.Context, in *RemoveRequest, opts ...grpc.CallOption) (*None, error)
+	// One of the caller's cameras is shared with a circle the caller owns or is
+	// in, and whoever is in it may watch the camera.
+	Share(ctx context.Context, in *ShareRequest, opts ...grpc.CallOption) (*None, error)
+	// One of the caller's cameras is no longer shared with a person or a circle.
+	Unshare(ctx context.Context, in *UnshareRequest, opts ...grpc.CallOption) (*None, error)
+	// Whom one of the caller's cameras is shared with.
+	Shares(ctx context.Context, in *SharesRequest, opts ...grpc.CallOption) (*SharesResponse, error)
+	// The cameras of others the caller may watch.
+	SharedWithMe(ctx context.Context, in *SharedWithMeRequest, opts ...grpc.CallOption) (*SharedWithMeResponse, error)
+}
+
+type sharingClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewSharingClient(cc grpc.ClientConnInterface) SharingClient {
+	return &sharingClient{cc}
+}
+
+func (c *sharingClient) Invite(ctx context.Context, in *InviteRequest, opts ...grpc.CallOption) (*InviteAnswer, error) {
+	out := new(InviteAnswer)
+	err := c.cc.Invoke(ctx, Sharing_Invite_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Invitations(ctx context.Context, in *InvitationsRequest, opts ...grpc.CallOption) (*InvitationsResponse, error) {
+	out := new(InvitationsResponse)
+	err := c.cc.Invoke(ctx, Sharing_Invitations_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Withdraw(ctx context.Context, in *WithdrawRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_Withdraw_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Peek(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*Offer, error) {
+	out := new(Offer)
+	err := c.cc.Invoke(ctx, Sharing_Peek_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Accept(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*Offer, error) {
+	out := new(Offer)
+	err := c.cc.Invoke(ctx, Sharing_Accept_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) CreateCircle(ctx context.Context, in *CreateCircleRequest, opts ...grpc.CallOption) (*Circle, error) {
+	out := new(Circle)
+	err := c.cc.Invoke(ctx, Sharing_CreateCircle_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Circles(ctx context.Context, in *CirclesRequest, opts ...grpc.CallOption) (*CirclesResponse, error) {
+	out := new(CirclesResponse)
+	err := c.cc.Invoke(ctx, Sharing_Circles_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) RenameCircle(ctx context.Context, in *RenameCircleRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_RenameCircle_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) DeleteCircle(ctx context.Context, in *DeleteCircleRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_DeleteCircle_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Members(ctx context.Context, in *MembersRequest, opts ...grpc.CallOption) (*MembersResponse, error) {
+	out := new(MembersResponse)
+	err := c.cc.Invoke(ctx, Sharing_Members_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Remove(ctx context.Context, in *RemoveRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_Remove_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Share(ctx context.Context, in *ShareRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_Share_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Unshare(ctx context.Context, in *UnshareRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_Unshare_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Shares(ctx context.Context, in *SharesRequest, opts ...grpc.CallOption) (*SharesResponse, error) {
+	out := new(SharesResponse)
+	err := c.cc.Invoke(ctx, Sharing_Shares_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) SharedWithMe(ctx context.Context, in *SharedWithMeRequest, opts ...grpc.CallOption) (*SharedWithMeResponse, error) {
+	out := new(SharedWithMeResponse)
+	err := c.cc.Invoke(ctx, Sharing_SharedWithMe_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SharingServer is the server API for Sharing service.
+// All implementations must embed UnimplementedSharingServer
+// for forward compatibility
+type SharingServer interface {
+	// An invitation to watch one of the caller's cameras, or to join one of the
+	// caller's circles. The answer carries its code.
+	Invite(context.Context, *InviteRequest) (*InviteAnswer, error)
+	// The caller's invitations that may still be accepted.
+	Invitations(context.Context, *InvitationsRequest) (*InvitationsResponse, error)
+	// The invitation can no longer be accepted. What it granted stays granted.
+	Withdraw(context.Context, *WithdrawRequest) (*None, error)
+	// What a code offers, without accepting it.
+	Peek(context.Context, *CodeRequest) (*Offer, error)
+	// The code is accepted, by the caller, which uses it once; the answer is what
+	// it granted.
+	Accept(context.Context, *CodeRequest) (*Offer, error)
+	// A circle of the caller's own, with nobody in it yet.
+	CreateCircle(context.Context, *CreateCircleRequest) (*Circle, error)
+	// The circles the caller owns, and those the caller is in.
+	Circles(context.Context, *CirclesRequest) (*CirclesResponse, error)
+	RenameCircle(context.Context, *RenameCircleRequest) (*None, error)
+	// The circle goes, and with it what was shared with it and every membership.
+	DeleteCircle(context.Context, *DeleteCircleRequest) (*None, error)
+	// Who is in one of the caller's circles.
+	Members(context.Context, *MembersRequest) (*MembersResponse, error)
+	// A member leaves a circle: removed by its owner, or leaving it, when the
+	// member is the caller.
+	Remove(context.Context, *RemoveRequest) (*None, error)
+	// One of the caller's cameras is shared with a circle the caller owns or is
+	// in, and whoever is in it may watch the camera.
+	Share(context.Context, *ShareRequest) (*None, error)
+	// One of the caller's cameras is no longer shared with a person or a circle.
+	Unshare(context.Context, *UnshareRequest) (*None, error)
+	// Whom one of the caller's cameras is shared with.
+	Shares(context.Context, *SharesRequest) (*SharesResponse, error)
+	// The cameras of others the caller may watch.
+	SharedWithMe(context.Context, *SharedWithMeRequest) (*SharedWithMeResponse, error)
+	mustEmbedUnimplementedSharingServer()
+}
+
+// UnimplementedSharingServer must be embedded to have forward compatible implementations.
+type UnimplementedSharingServer struct {
+}
+
+func (UnimplementedSharingServer) Invite(context.Context, *InviteRequest) (*InviteAnswer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Invite not implemented")
+}
+func (UnimplementedSharingServer) Invitations(context.Context, *InvitationsRequest) (*InvitationsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Invitations not implemented")
+}
+func (UnimplementedSharingServer) Withdraw(context.Context, *WithdrawRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Withdraw not implemented")
+}
+func (UnimplementedSharingServer) Peek(context.Context, *CodeRequest) (*Offer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Peek not implemented")
+}
+func (UnimplementedSharingServer) Accept(context.Context, *CodeRequest) (*Offer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Accept not implemented")
+}
+func (UnimplementedSharingServer) CreateCircle(context.Context, *CreateCircleRequest) (*Circle, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateCircle not implemented")
+}
+func (UnimplementedSharingServer) Circles(context.Context, *CirclesRequest) (*CirclesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Circles not implemented")
+}
+func (UnimplementedSharingServer) RenameCircle(context.Context, *RenameCircleRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RenameCircle not implemented")
+}
+func (UnimplementedSharingServer) DeleteCircle(context.Context, *DeleteCircleRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteCircle not implemented")
+}
+func (UnimplementedSharingServer) Members(context.Context, *MembersRequest) (*MembersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Members not implemented")
+}
+func (UnimplementedSharingServer) Remove(context.Context, *RemoveRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Remove not implemented")
+}
+func (UnimplementedSharingServer) Share(context.Context, *ShareRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Share not implemented")
+}
+func (UnimplementedSharingServer) Unshare(context.Context, *UnshareRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Unshare not implemented")
+}
+func (UnimplementedSharingServer) Shares(context.Context, *SharesRequest) (*SharesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Shares not implemented")
+}
+func (UnimplementedSharingServer) SharedWithMe(context.Context, *SharedWithMeRequest) (*SharedWithMeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SharedWithMe not implemented")
+}
+func (UnimplementedSharingServer) mustEmbedUnimplementedSharingServer() {}
+
+// UnsafeSharingServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to SharingServer will
+// result in compilation errors.
+type UnsafeSharingServer interface {
+	mustEmbedUnimplementedSharingServer()
+}
+
+func RegisterSharingServer(s grpc.ServiceRegistrar, srv SharingServer) {
+	s.RegisterService(&Sharing_ServiceDesc, srv)
+}
+
+func _Sharing_Invite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InviteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Invite(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Invite_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Invite(ctx, req.(*InviteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Invitations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InvitationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Invitations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Invitations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Invitations(ctx, req.(*InvitationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Withdraw_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WithdrawRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Withdraw(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Withdraw_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Withdraw(ctx, req.(*WithdrawRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Peek_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Peek(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Peek_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Peek(ctx, req.(*CodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Accept_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Accept(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Accept_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Accept(ctx, req.(*CodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_CreateCircle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCircleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).CreateCircle(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_CreateCircle_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).CreateCircle(ctx, req.(*CreateCircleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Circles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CirclesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Circles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Circles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Circles(ctx, req.(*CirclesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_RenameCircle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenameCircleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).RenameCircle(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_RenameCircle_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).RenameCircle(ctx, req.(*RenameCircleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_DeleteCircle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCircleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).DeleteCircle(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_DeleteCircle_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).DeleteCircle(ctx, req.(*DeleteCircleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Members_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MembersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Members(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Members_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Members(ctx, req.(*MembersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Remove_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Remove(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Remove_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Remove(ctx, req.(*RemoveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Share_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ShareRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Share(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Share_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Share(ctx, req.(*ShareRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Unshare_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnshareRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Unshare(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Unshare_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Unshare(ctx, req.(*UnshareRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Shares_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SharesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Shares(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Shares_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Shares(ctx, req.(*SharesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_SharedWithMe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SharedWithMeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).SharedWithMe(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_SharedWithMe_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).SharedWithMe(ctx, req.(*SharedWithMeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Sharing_ServiceDesc is the grpc.ServiceDesc for Sharing service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Sharing_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.Sharing",
+	HandlerType: (*SharingServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Invite",
+			Handler:    _Sharing_Invite_Handler,
+		},
+		{
+			MethodName: "Invitations",
+			Handler:    _Sharing_Invitations_Handler,
+		},
+		{
+			MethodName: "Withdraw",
+			Handler:    _Sharing_Withdraw_Handler,
+		},
+		{
+			MethodName: "Peek",
+			Handler:    _Sharing_Peek_Handler,
+		},
+		{
+			MethodName: "Accept",
+			Handler:    _Sharing_Accept_Handler,
+		},
+		{
+			MethodName: "CreateCircle",
+			Handler:    _Sharing_CreateCircle_Handler,
+		},
+		{
+			MethodName: "Circles",
+			Handler:    _Sharing_Circles_Handler,
+		},
+		{
+			MethodName: "RenameCircle",
+			Handler:    _Sharing_RenameCircle_Handler,
+		},
+		{
+			MethodName: "DeleteCircle",
+			Handler:    _Sharing_DeleteCircle_Handler,
+		},
+		{
+			MethodName: "Members",
+			Handler:    _Sharing_Members_Handler,
+		},
+		{
+			MethodName: "Remove",
+			Handler:    _Sharing_Remove_Handler,
+		},
+		{
+			MethodName: "Share",
+			Handler:    _Sharing_Share_Handler,
+		},
+		{
+			MethodName: "Unshare",
+			Handler:    _Sharing_Unshare_Handler,
+		},
+		{
+			MethodName: "Shares",
+			Handler:    _Sharing_Shares_Handler,
+		},
+		{
+			MethodName: "SharedWithMe",
+			Handler:    _Sharing_SharedWithMe_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}
