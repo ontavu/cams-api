@@ -383,7 +383,12 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ViewerClient interface {
-	Play(ctx context.Context, in *PlayRequest, opts ...grpc.CallOption) (*None, error)
+	// The caller wants to see the camera, for the lease the answer gives: the
+	// hub starts it if nobody else wanted it, and keeps it for as long as the
+	// caller asks again before the lease ends.
+	Play(ctx context.Context, in *PlayRequest, opts ...grpc.CallOption) (*PlayAnswer, error)
+	// The caller no longer wants to see the camera. It stops only once nobody
+	// else does either.
 	Pause(ctx context.Context, in *PauseRequest, opts ...grpc.CallOption) (*None, error)
 }
 
@@ -395,8 +400,8 @@ func NewViewerClient(cc grpc.ClientConnInterface) ViewerClient {
 	return &viewerClient{cc}
 }
 
-func (c *viewerClient) Play(ctx context.Context, in *PlayRequest, opts ...grpc.CallOption) (*None, error) {
-	out := new(None)
+func (c *viewerClient) Play(ctx context.Context, in *PlayRequest, opts ...grpc.CallOption) (*PlayAnswer, error) {
+	out := new(PlayAnswer)
 	err := c.cc.Invoke(ctx, Viewer_Play_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
@@ -417,7 +422,12 @@ func (c *viewerClient) Pause(ctx context.Context, in *PauseRequest, opts ...grpc
 // All implementations must embed UnimplementedViewerServer
 // for forward compatibility
 type ViewerServer interface {
-	Play(context.Context, *PlayRequest) (*None, error)
+	// The caller wants to see the camera, for the lease the answer gives: the
+	// hub starts it if nobody else wanted it, and keeps it for as long as the
+	// caller asks again before the lease ends.
+	Play(context.Context, *PlayRequest) (*PlayAnswer, error)
+	// The caller no longer wants to see the camera. It stops only once nobody
+	// else does either.
 	Pause(context.Context, *PauseRequest) (*None, error)
 	mustEmbedUnimplementedViewerServer()
 }
@@ -426,7 +436,7 @@ type ViewerServer interface {
 type UnimplementedViewerServer struct {
 }
 
-func (UnimplementedViewerServer) Play(context.Context, *PlayRequest) (*None, error) {
+func (UnimplementedViewerServer) Play(context.Context, *PlayRequest) (*PlayAnswer, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Play not implemented")
 }
 func (UnimplementedViewerServer) Pause(context.Context, *PauseRequest) (*None, error) {

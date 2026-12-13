@@ -144,16 +144,33 @@ message RegisterRequest {
 
 
 
-// The service is a person's: it starts and stops a camera, which the hub asks
-// of the agent that serves it. Who may drive which camera is the hub's to
-// decide, from who calls, which no field carries.
+// The service is a person's wish to see a camera. A camera streams because
+// somebody wants to see it, and stops when nobody does: the hub asks the agent
+// that serves it to start at the first wish, and to stop once the last has
+// lapsed or been withdrawn. Its callers are a person, with cams-hub-cli, and
+// the processes that serve a camera, on behalf of whoever watches it. Who may
+// want which camera is the hub's to decide, from who calls, which no field
+// carries.
 service Viewer {
-  rpc Play(PlayRequest) returns (None) {}
+  // The caller wants to see the camera, for the lease the answer gives: the
+  // hub starts it if nobody else wanted it, and keeps it for as long as the
+  // caller asks again before the lease ends.
+  rpc Play(PlayRequest) returns (PlayAnswer) {}
+  // The caller no longer wants to see the camera. It stops only once nobody
+  // else does either.
   rpc Pause(PauseRequest) returns (None) {}
 }
 
 message PlayRequest {
   StreamId id = 1;
+}
+
+// A hub older than this message answered Play with None, which reads as a
+// lease of zero: the camera was started until somebody paused it, and nothing
+// had to be asked again. A client older than it reads this answer as None.
+message PlayAnswer {
+  // How long the caller's wish lasts, in seconds, unless it asks again.
+  uint32 lease_seconds = 1;
 }
 
 message PauseRequest {
