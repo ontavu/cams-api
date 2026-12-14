@@ -1696,3 +1696,238 @@ var Sharing_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "hub.proto",
 }
+
+const (
+	Person_Forget_FullMethodName = "/cams.api.hub.Person/Forget"
+)
+
+// PersonClient is the client API for Person service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type PersonClient interface {
+	// The hub forgets the caller. Their agents end at once, with their
+	// connections, and their cameras are released; their circles go, and with
+	// them whatever others shared into them; their invitations are withdrawn; and
+	// what was shared with them ends. What their cameras recorded lasts as long as
+	// the archive keeps it, and their login stays at the identity provider.
+	Forget(ctx context.Context, in *ForgetMeRequest, opts ...grpc.CallOption) (*None, error)
+}
+
+type personClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewPersonClient(cc grpc.ClientConnInterface) PersonClient {
+	return &personClient{cc}
+}
+
+func (c *personClient) Forget(ctx context.Context, in *ForgetMeRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Person_Forget_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PersonServer is the server API for Person service.
+// All implementations must embed UnimplementedPersonServer
+// for forward compatibility
+type PersonServer interface {
+	// The hub forgets the caller. Their agents end at once, with their
+	// connections, and their cameras are released; their circles go, and with
+	// them whatever others shared into them; their invitations are withdrawn; and
+	// what was shared with them ends. What their cameras recorded lasts as long as
+	// the archive keeps it, and their login stays at the identity provider.
+	Forget(context.Context, *ForgetMeRequest) (*None, error)
+	mustEmbedUnimplementedPersonServer()
+}
+
+// UnimplementedPersonServer must be embedded to have forward compatible implementations.
+type UnimplementedPersonServer struct {
+}
+
+func (UnimplementedPersonServer) Forget(context.Context, *ForgetMeRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Forget not implemented")
+}
+func (UnimplementedPersonServer) mustEmbedUnimplementedPersonServer() {}
+
+// UnsafePersonServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to PersonServer will
+// result in compilation errors.
+type UnsafePersonServer interface {
+	mustEmbedUnimplementedPersonServer()
+}
+
+func RegisterPersonServer(s grpc.ServiceRegistrar, srv PersonServer) {
+	s.RegisterService(&Person_ServiceDesc, srv)
+}
+
+func _Person_Forget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForgetMeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PersonServer).Forget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Person_Forget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PersonServer).Forget(ctx, req.(*ForgetMeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Person_ServiceDesc is the grpc.ServiceDesc for Person service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Person_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.Person",
+	HandlerType: (*PersonServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Forget",
+			Handler:    _Person_Forget_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}
+
+const (
+	People_List_FullMethodName   = "/cams.api.hub.People/List"
+	People_Forget_FullMethodName = "/cams.api.hub.People/Forget"
+)
+
+// PeopleClient is the client API for People service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type PeopleClient interface {
+	// The subjects the hub holds something of, in order, a page at a time. An
+	// empty page is the last.
+	List(ctx context.Context, in *ListPeopleRequest, opts ...grpc.CallOption) (*ListPeopleResponse, error)
+	// The hub forgets a person, as Person.Forget forgets its caller. Forgetting
+	// a person it holds nothing of succeeds.
+	Forget(ctx context.Context, in *ForgetPersonRequest, opts ...grpc.CallOption) (*None, error)
+}
+
+type peopleClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewPeopleClient(cc grpc.ClientConnInterface) PeopleClient {
+	return &peopleClient{cc}
+}
+
+func (c *peopleClient) List(ctx context.Context, in *ListPeopleRequest, opts ...grpc.CallOption) (*ListPeopleResponse, error) {
+	out := new(ListPeopleResponse)
+	err := c.cc.Invoke(ctx, People_List_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *peopleClient) Forget(ctx context.Context, in *ForgetPersonRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, People_Forget_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PeopleServer is the server API for People service.
+// All implementations must embed UnimplementedPeopleServer
+// for forward compatibility
+type PeopleServer interface {
+	// The subjects the hub holds something of, in order, a page at a time. An
+	// empty page is the last.
+	List(context.Context, *ListPeopleRequest) (*ListPeopleResponse, error)
+	// The hub forgets a person, as Person.Forget forgets its caller. Forgetting
+	// a person it holds nothing of succeeds.
+	Forget(context.Context, *ForgetPersonRequest) (*None, error)
+	mustEmbedUnimplementedPeopleServer()
+}
+
+// UnimplementedPeopleServer must be embedded to have forward compatible implementations.
+type UnimplementedPeopleServer struct {
+}
+
+func (UnimplementedPeopleServer) List(context.Context, *ListPeopleRequest) (*ListPeopleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedPeopleServer) Forget(context.Context, *ForgetPersonRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Forget not implemented")
+}
+func (UnimplementedPeopleServer) mustEmbedUnimplementedPeopleServer() {}
+
+// UnsafePeopleServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to PeopleServer will
+// result in compilation errors.
+type UnsafePeopleServer interface {
+	mustEmbedUnimplementedPeopleServer()
+}
+
+func RegisterPeopleServer(s grpc.ServiceRegistrar, srv PeopleServer) {
+	s.RegisterService(&People_ServiceDesc, srv)
+}
+
+func _People_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPeopleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeopleServer).List(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: People_List_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeopleServer).List(ctx, req.(*ListPeopleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _People_Forget_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForgetPersonRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeopleServer).Forget(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: People_Forget_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeopleServer).Forget(ctx, req.(*ForgetPersonRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// People_ServiceDesc is the grpc.ServiceDesc for People service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var People_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.People",
+	HandlerType: (*PeopleServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "List",
+			Handler:    _People_List_Handler,
+		},
+		{
+			MethodName: "Forget",
+			Handler:    _People_Forget_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}

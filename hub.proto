@@ -691,3 +691,60 @@ message SharedCamera {
 message SharedWithMeResponse {
   repeated SharedCamera cameras = 1;
 }
+
+
+
+
+// What the hub holds of a person, for the person themselves: their agents and
+// the cameras those registered, their circles, their invitations, and what was
+// shared with them. Who they are is the identity provider's, and stays there.
+service Person {
+  // The hub forgets the caller. Their agents end at once, with their
+  // connections, and their cameras are released; their circles go, and with
+  // them whatever others shared into them; their invitations are withdrawn; and
+  // what was shared with them ends. What their cameras recorded lasts as long as
+  // the archive keeps it, and their login stays at the identity provider.
+  rpc Forget(ForgetMeRequest) returns (None) {}
+}
+
+message ForgetMeRequest {}
+
+
+
+
+// The persons the hub holds something of, for whoever keeps it in step with the
+// identity provider: a person gone there is forgotten here. Its caller is a
+// role, not one of the persons it names.
+service People {
+  // The subjects the hub holds something of, in order, a page at a time. An
+  // empty page is the last.
+  rpc List(ListPeopleRequest) returns (ListPeopleResponse) {}
+
+  // The hub forgets a person, as Person.Forget forgets its caller. Forgetting
+  // a person it holds nothing of succeeds.
+  rpc Forget(ForgetPersonRequest) returns (None) {}
+}
+
+message ListPeopleRequest {
+  // The last subject of the page before; empty for the first page.
+  string after = 1;
+
+  // How many at most: the hub's own bound when zero, or when larger.
+  uint32 limit = 2;
+}
+
+message ListedPerson {
+  // Their subject at the identity provider.
+  string subject = 1;
+
+  // The hub began to forget them and did not finish: Forget again ends it.
+  bool forgetting = 2;
+}
+
+message ListPeopleResponse {
+  repeated ListedPerson people = 1;
+}
+
+message ForgetPersonRequest {
+  string subject = 1;
+}
