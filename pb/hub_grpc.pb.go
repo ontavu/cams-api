@@ -1806,8 +1806,8 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type PeopleClient interface {
-	// The subjects the hub holds something of, in order, a page at a time. An
-	// empty page is the last.
+	// The subjects the hub holds something of, in the order of their bytes, a
+	// page at a time. An empty page is the last.
 	List(ctx context.Context, in *ListPeopleRequest, opts ...grpc.CallOption) (*ListPeopleResponse, error)
 	// The hub forgets a person, as Person.Forget forgets its caller. Forgetting
 	// a person it holds nothing of succeeds.
@@ -1844,8 +1844,8 @@ func (c *peopleClient) Forget(ctx context.Context, in *ForgetPersonRequest, opts
 // All implementations must embed UnimplementedPeopleServer
 // for forward compatibility
 type PeopleServer interface {
-	// The subjects the hub holds something of, in order, a page at a time. An
-	// empty page is the last.
+	// The subjects the hub holds something of, in the order of their bytes, a
+	// page at a time. An empty page is the last.
 	List(context.Context, *ListPeopleRequest) (*ListPeopleResponse, error)
 	// The hub forgets a person, as Person.Forget forgets its caller. Forgetting
 	// a person it holds nothing of succeeds.

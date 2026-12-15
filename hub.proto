@@ -716,8 +716,8 @@ message ForgetMeRequest {}
 // identity provider: a person gone there is forgotten here. Its caller is a
 // role, not one of the persons it names.
 service People {
-  // The subjects the hub holds something of, in order, a page at a time. An
-  // empty page is the last.
+  // The subjects the hub holds something of, in the order of their bytes, a
+  // page at a time. An empty page is the last.
   rpc List(ListPeopleRequest) returns (ListPeopleResponse) {}
 
   // The hub forgets a person, as Person.Forget forgets its caller. Forgetting
