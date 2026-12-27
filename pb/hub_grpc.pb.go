@@ -286,6 +286,7 @@ var Uploader_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	Registrar_Register_FullMethodName = "/cams.api.hub.Registrar/Register"
+	Registrar_Report_FullMethodName   = "/cams.api.hub.Registrar/Report"
 )
 
 // RegistrarClient is the client API for Registrar service.
@@ -293,6 +294,18 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RegistrarClient interface {
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*None, error)
+	// Something happens in front of a camera the agent registered, and the camera
+	// is wanted for it, as it is by a person who watches it: the hub has the agent
+	// stream it, and so records it while nobody watches.
+	//
+	// It is a wish like Viewer.Play's, for the lease the answer gives. The agent
+	// reports again before the lease ends for as long as the thing lasts, and says
+	// nothing when it is over: what is left of the lease is recorded too.
+	//
+	// FAILED_PRECONDITION when the hub does not know the camera as this agent's:
+	// it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
+	// older than this method, which records what somebody watches and no more.
+	Report(ctx context.Context, in *ReportRequest, opts ...grpc.CallOption) (*ReportAnswer, error)
 }
 
 type registrarClient struct {
@@ -312,11 +325,32 @@ func (c *registrarClient) Register(ctx context.Context, in *RegisterRequest, opt
 	return out, nil
 }
 
+func (c *registrarClient) Report(ctx context.Context, in *ReportRequest, opts ...grpc.CallOption) (*ReportAnswer, error) {
+	out := new(ReportAnswer)
+	err := c.cc.Invoke(ctx, Registrar_Report_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RegistrarServer is the server API for Registrar service.
 // All implementations must embed UnimplementedRegistrarServer
 // for forward compatibility
 type RegistrarServer interface {
 	Register(context.Context, *RegisterRequest) (*None, error)
+	// Something happens in front of a camera the agent registered, and the camera
+	// is wanted for it, as it is by a person who watches it: the hub has the agent
+	// stream it, and so records it while nobody watches.
+	//
+	// It is a wish like Viewer.Play's, for the lease the answer gives. The agent
+	// reports again before the lease ends for as long as the thing lasts, and says
+	// nothing when it is over: what is left of the lease is recorded too.
+	//
+	// FAILED_PRECONDITION when the hub does not know the camera as this agent's:
+	// it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
+	// older than this method, which records what somebody watches and no more.
+	Report(context.Context, *ReportRequest) (*ReportAnswer, error)
 	mustEmbedUnimplementedRegistrarServer()
 }
 
@@ -326,6 +360,9 @@ type UnimplementedRegistrarServer struct {
 
 func (UnimplementedRegistrarServer) Register(context.Context, *RegisterRequest) (*None, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Register not implemented")
+}
+func (UnimplementedRegistrarServer) Report(context.Context, *ReportRequest) (*ReportAnswer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Report not implemented")
 }
 func (UnimplementedRegistrarServer) mustEmbedUnimplementedRegistrarServer() {}
 
@@ -358,6 +395,24 @@ func _Registrar_Register_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Registrar_Report_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RegistrarServer).Report(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Registrar_Report_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RegistrarServer).Report(ctx, req.(*ReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Registrar_ServiceDesc is the grpc.ServiceDesc for Registrar service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -368,6 +423,10 @@ var Registrar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Register",
 			Handler:    _Registrar_Register_Handler,
+		},
+		{
+			MethodName: "Report",
+			Handler:    _Registrar_Report_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

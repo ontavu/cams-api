@@ -102,9 +102,23 @@ message DownstreamMediaFrame {
 
 
 // The service is dedicated to the agents
-// It is used for authentication and registration of their cameras
+// It is used for authentication and registration of their cameras, and for what
+// happens in front of them
 service Registrar {
   rpc Register(RegisterRequest) returns (None) {}
+
+  // Something happens in front of a camera the agent registered, and the camera
+  // is wanted for it, as it is by a person who watches it: the hub has the agent
+  // stream it, and so records it while nobody watches.
+  //
+  // It is a wish like Viewer.Play's, for the lease the answer gives. The agent
+  // reports again before the lease ends for as long as the thing lasts, and says
+  // nothing when it is over: what is left of the lease is recorded too.
+  //
+  // FAILED_PRECONDITION when the hub does not know the camera as this agent's:
+  // it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
+  // older than this method, which records what somebody watches and no more.
+  rpc Report(ReportRequest) returns (ReportAnswer) {}
 }
 
 enum VideoEncoding {
@@ -139,6 +153,26 @@ message RegisterRequest {
   // reported. It bounds how short a fragment can be, since a fragment only
   // breaks on a keyframe, and therefore how low the latency can go.
   uint32 gop_length = 5;
+}
+
+// What a camera noticed. The camera says so itself: neither the agent nor the
+// hub looks at the pictures.
+enum EventKind {
+  // An agent newer than the hub may report a kind the hub does not know, which
+  // wants the camera all the same.
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_MOTION = 1;
+}
+
+message ReportRequest {
+  StreamId id = 1;
+  EventKind kind = 2;
+}
+
+message ReportAnswer {
+  // How long the camera is wanted for, in seconds, unless the agent reports
+  // again.
+  uint32 lease_seconds = 1;
 }
 
 
