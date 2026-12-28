@@ -139,6 +139,10 @@ message RegisterRequest {
   // reported. It bounds how short a fragment can be, since a fragment only
   // breaks on a keyframe, and therefore how low the latency can go.
   uint32 gop_length = 5;
+
+  // What the camera calls itself, as the agent read it from the camera. Empty
+  // when unknown, which leaves what an earlier registration said.
+  string name = 6;
 }
 
 
@@ -303,6 +307,11 @@ service Agents {
   // The agent goes: its credential ends at once and its connection with it,
   // and its cameras are released.
   rpc Revoke(RevokeAgentRequest) returns (None) {}
+
+  // Rename relabels an agent of the caller's, and shows its label from then on
+  // to whoever its cameras are shared with. The label it already has is
+  // accepted, and only shows it.
+  rpc Rename(RenameAgentRequest) returns (None) {}
 }
 
 enum AgentCredential {
@@ -315,7 +324,8 @@ message Agent {
   // The hub's name for it, which the person never chooses.
   string id = 1;
 
-  // The person's name for it: "home", "the warehouse".
+  // The person's name for it: "home", "the warehouse". Whoever its cameras are
+  // shared with reads it too, once label_shown.
   string label = 2;
 
   AgentCredential credential = 3;
@@ -332,9 +342,13 @@ message Agent {
 
   // Whether it holds a connection to the hub now.
   bool online = 7;
+
+  // Whether whoever its cameras are shared with reads its label.
+  bool label_shown = 8;
 }
 
 message AddAgentRequest {
+  // Its label, which whoever a camera of the agent is shared with reads.
   string label = 1;
 }
 
@@ -353,7 +367,8 @@ message CertifyAgentRequest {
   // The agent to move to a certificate; empty for a new one.
   string id = 1;
 
-  // A new agent's label; ignored when id names one.
+  // A new agent's label, which whoever a camera of the agent is shared with
+  // reads; ignored when id names one.
   string label = 2;
 
   // The agent's certificate request, PEM. The hub takes its key and nothing
@@ -379,6 +394,11 @@ message RevokeAgentRequest {
   string id = 1;
 }
 
+message RenameAgentRequest {
+  string id = 1;
+  string label = 2;
+}
+
 
 
 
@@ -386,18 +406,25 @@ message RevokeAgentRequest {
 // agent that first registered it, and to no other, until the person releases
 // it; an agent uploads only the cameras bound to it.
 service Cameras {
-  // The caller's cameras.
+  // The caller's cameras: those bound to an agent, and the released ones that
+  // have a label or a share.
   rpc List(ListCamerasRequest) returns (ListCamerasResponse) {}
 
   // The camera is no longer bound to its agent, so that another of the
   // person's agents may register it.
   rpc Release(ReleaseCameraRequest) returns (None) {}
+
+  // Rename gives a camera of the caller's a label, which outlives its release.
+  // An empty one removes it.
+  rpc Rename(RenameCameraRequest) returns (None) {}
 }
 
 message Camera {
   StreamId id = 1;
 
-  // The agent it is bound to.
+  // The agent it is bound to. Empty when it is bound to none, and listed for
+  // its label or a share: registered, seen_unix, encoding, width, height and
+  // name are then empty too.
   string agent_id = 2;
 
   // Whether that agent announces it now. A camera stays bound when it is not.
@@ -410,6 +437,12 @@ message Camera {
   VideoEncoding encoding = 5;
   uint32 width = 6;
   uint32 height = 7;
+
+  // The owner's name for it. Empty for none.
+  string label = 8;
+
+  // What the camera calls itself. Empty when unknown.
+  string name = 9;
 }
 
 message ListCamerasRequest {}
@@ -421,6 +454,13 @@ message ListCamerasResponse {
 message ReleaseCameraRequest {
   // One of the caller's cameras: its user is the caller, or empty.
   StreamId id = 1;
+}
+
+message RenameCameraRequest {
+  // One of the caller's cameras: its user is the caller, or empty.
+  StreamId id = 1;
+
+  string label = 2;
 }
 
 
@@ -723,6 +763,13 @@ message SharedCamera {
 
   // The note of the invitation it came with, when it came with one.
   string note = 2;
+
+  // Its owner's label, or else what the camera calls itself. Empty for neither.
+  string name = 3;
+
+  // The label of the agent it is bound to. Empty when it is bound to none, or
+  // when that label is not shown.
+  string place = 4;
 }
 
 message SharedWithMeResponse {
@@ -827,8 +874,7 @@ message JournalEntry {
   // about nobody else.
   string who = 7;
 
-  // The note of the invitation it is about, or that the access came with: what
-  // the caller knows somebody else's camera by.
+  // The note of the invitation it is about, or that the access came with.
   string note = 8;
 
   // What Sharing.Answer takes, for OFFERED, while it may still be answered.
@@ -856,6 +902,11 @@ message JournalEntry {
 
   // Whether the caller's settings have them told of it.
   bool told = 18;
+
+  // What the camera was called then: its owner's label, or else what it calls
+  // itself. Empty for neither, and for OFFERED: an invitation shows no name
+  // before it is accepted.
+  string camera_name = 19;
 }
 
 message ListJournalRequest {
@@ -904,12 +955,13 @@ message JournalSettings {
 // shared with them. Who they are is the identity provider's, and stays there.
 service Person {
   // The hub forgets the caller. Their agents end at once, with their
-  // connections, and their cameras are released; their circles go, and with
-  // them whatever others shared into them; their invitations are withdrawn; and
-  // what was shared with them ends. Their journal goes, and others' journals
-  // keep what happened without what leads to them. What their cameras recorded
-  // lasts as long as the archive keeps it, and their login stays at the
-  // identity provider.
+  // connections, their cameras are released, and the names they gave them are
+  // deleted; their circles go, and with them whatever others shared into them;
+  // their invitations are withdrawn; and what was shared with them ends. Their
+  // journal goes, and others' journals keep what happened without what leads to
+  // them, their cameras' names included. What their cameras recorded lasts as
+  // long as the archive keeps it, and their login stays at the identity
+  // provider.
   rpc Forget(ForgetMeRequest) returns (None) {}
 }
 
