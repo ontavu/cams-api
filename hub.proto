@@ -167,6 +167,12 @@ service Viewer {
 
 message PlayRequest {
   StreamId id = 1;
+
+  // What the caller is shown is a recording, and the camera's agent is not
+  // connected: the hub starts nothing, and only takes note that the camera is
+  // being watched. A hub older than this field answers NOT_FOUND, as for any
+  // camera whose agent is not connected.
+  bool recorded = 2;
 }
 
 // A hub older than this message answered Play with None, which reads as a
@@ -471,6 +477,10 @@ message RenameCameraRequest {
 // The hub refuses a code it cannot honour -- unknown, expired, used up,
 // withdrawn, or the caller's own -- with NOT_FOUND alike, and says nothing of
 // which.
+//
+// An invitation may also name whom it is to, among the people the caller shares
+// something with already. It then has no code: it reaches that person through
+// their journal, and they alone answer it.
 service Sharing {
   // An invitation to watch one of the caller's cameras, or to join one of the
   // caller's circles. The answer carries its code.
@@ -488,6 +498,15 @@ service Sharing {
   // The code is accepted, by the caller, which uses it once; the answer is what
   // it granted.
   rpc Accept(CodeRequest) returns (Offer) {}
+
+  // The code is refused, by the caller, which uses it once: the inviter reads
+  // it in their journal.
+  rpc Decline(CodeRequest) returns (None) {}
+
+  // An invitation that names the caller is accepted, or refused. NOT_FOUND
+  // when it can no longer be, or names somebody else. The answer is what it
+  // granted, or would have.
+  rpc Answer(AnswerRequest) returns (Offer) {}
 
   // A circle of the caller's own, with nobody in it yet.
   rpc CreateCircle(CreateCircleRequest) returns (Circle) {}
@@ -545,6 +564,13 @@ message InviteRequest {
   // How long what it grants lasts once accepted, in seconds: for good when
   // zero.
   uint32 share_seconds = 7;
+
+  // Whom it is to, by their subject; empty for whoever holds the code. Only
+  // somebody who has access to something of the caller's, or the caller to
+  // something of theirs: NOT_FOUND for anybody else, so that nobody is
+  // solicited by a stranger. The answer then carries no code, and one person
+  // is all that may accept it.
+  string to = 8;
 }
 
 message Invitation {
@@ -568,12 +594,16 @@ message Invitation {
   // How long what it grants lasts once accepted, in seconds: for good when
   // zero.
   uint32 share_seconds = 9;
+
+  // Whom it is to, by their subject, when it names somebody.
+  string to = 10;
 }
 
 message InviteAnswer {
   Invitation invitation = 1;
 
   // What the invited person is given, as it is or in a link. Shown once.
+  // Empty when the invitation names whom it is to.
   string code = 2;
 }
 
@@ -589,6 +619,13 @@ message WithdrawRequest {
 
 message CodeRequest {
   string code = 1;
+}
+
+message AnswerRequest {
+  // An invitation that names the caller, as their journal gives it.
+  string invitation = 1;
+
+  bool accept = 2;
 }
 
 // What a code offers, as whoever holds it sees it.
@@ -742,6 +779,177 @@ message SharedWithMeResponse {
 
 
 
+// What happened that concerns a person, for the person themselves: whom they
+// were invited by, who accepted, who watched their cameras. The hub writes it,
+// keeps it for a while, and nothing turns it off. What the person chooses is
+// what they are told of, among what is written.
+//
+// It is not the audit, which is nobody's to read here, and it names people as
+// the caller does: by the names they gave them, never by a subject.
+service Journal {
+  // What happened, the latest first.
+  rpc List(ListJournalRequest) returns (ListJournalResponse) {}
+
+  // The caller has seen it, up to a moment.
+  rpc Read(ReadJournalRequest) returns (None) {}
+
+  // What the caller is not to be told of.
+  rpc Settings(JournalSettingsRequest) returns (JournalSettings) {}
+
+  // Replaces those settings, whole.
+  rpc SetSettings(JournalSettings) returns (None) {}
+}
+
+// What an entry says happened. A caller that does not know one shows the entry
+// without it, or leaves it out: more may come.
+enum JournalKind {
+  JOURNAL_KIND_UNSPECIFIED = 0;
+
+  // The caller is invited: to watch a camera, or to join a circle.
+  JOURNAL_KIND_OFFERED = 1;
+
+  // The same, for a limited time.
+  JOURNAL_KIND_OFFERED_FOR_A_TIME = 2;
+
+  // An invitation of the caller's was accepted, was refused, or expired
+  // without an answer.
+  JOURNAL_KIND_ACCEPTED = 3;
+  JOURNAL_KIND_REFUSED = 4;
+  JOURNAL_KIND_UNANSWERED = 5;
+
+  // Somebody else watched one of the caller's cameras, or still does.
+  JOURNAL_KIND_WATCHED = 6;
+
+  // One more camera is shared with a circle the caller owns or is in.
+  JOURNAL_KIND_CIRCLE_CAMERA = 7;
+
+  // Somebody joined a circle the caller shares a camera with, without owning
+  // it: whoever owns it reads ACCEPTED.
+  JOURNAL_KIND_CIRCLE_JOINED = 8;
+
+  // Somebody left one of the caller's circles.
+  JOURNAL_KIND_CIRCLE_LEFT = 9;
+
+  // An access ends soon: the caller's own, or one the caller gave, in which
+  // case who says to whom.
+  JOURNAL_KIND_ENDING = 10;
+
+  // The caller no longer has an access: it came to its end, or was withdrawn.
+  JOURNAL_KIND_ENDED = 11;
+
+  // One of the caller's agents has not been heard for a while, or is back.
+  JOURNAL_KIND_AGENT_AWAY = 12;
+  JOURNAL_KIND_AGENT_BACK = 13;
+
+  // An agent was added to the caller's, or was given a new credential.
+  JOURNAL_KIND_AGENT_ADDED = 14;
+  JOURNAL_KIND_AGENT_CREDENTIAL = 15;
+}
+
+// On what basis somebody watched.
+enum JournalBasis {
+  JOURNAL_BASIS_UNSPECIFIED = 0;
+  JOURNAL_BASIS_SHARED = 1;
+  JOURNAL_BASIS_MODERATOR = 2;
+  JOURNAL_BASIS_ADMIN = 3;
+}
+
+message JournalEntry {
+  string id = 1;
+  JournalKind kind = 2;
+
+  // When it happened, in seconds since the Unix epoch, as every time here.
+  int64 at_unix = 3;
+
+  // The camera it is about, when it is about one.
+  StreamId camera = 4;
+
+  // The circle it is about, or through which somebody watched, by its id and
+  // by what the caller knew it as: the label of their own, the note of
+  // another's.
+  string circle = 5;
+  string circle_name = 6;
+
+  // The caller's name for the other person, or empty: they gave none, or it is
+  // about nobody else.
+  string who = 7;
+
+  // The note of the invitation it is about, or that the access came with.
+  string note = 8;
+
+  // What Sharing.Answer takes, for OFFERED, while it may still be answered.
+  string invitation = 9;
+
+  // For OFFERED, how long the access would last, in seconds: for good when
+  // zero.
+  uint32 share_seconds = 10;
+
+  // When the access ends, or ended; for OFFERED, until when it may be
+  // answered. Zero for never.
+  int64 until_unix = 11;
+
+  // For WATCHED, for how long in all, in seconds, and whether they still do.
+  uint32 watched_seconds = 12;
+  bool watching = 13;
+  JournalBasis basis = 14;
+
+  // The agent it is about, by its id, and its label then.
+  string agent = 15;
+  string agent_label = 16;
+
+  // For AGENT_AWAY, when the agent was last heard.
+  int64 since_unix = 17;
+
+  // Whether the caller's settings have them told of it.
+  bool told = 18;
+
+  // What the camera was called then: its owner's label, or else what it calls
+  // itself. Empty for neither, and for OFFERED: an invitation shows no name
+  // before it is accepted.
+  string camera_name = 19;
+}
+
+message ListJournalRequest {
+  // The last entry of the page before; empty for the first page.
+  string before = 1;
+
+  // How many at most: the hub's own bound when zero, or when larger.
+  uint32 limit = 2;
+
+  // Only the entries about this camera, when it names one.
+  StreamId camera = 3;
+}
+
+message ListJournalResponse {
+  repeated JournalEntry entries = 1;
+
+  // Up to when the caller has seen it: zero for never.
+  int64 read_unix = 2;
+
+  // How many entries since then the caller is told of, whatever the request
+  // asked for.
+  uint32 unread = 3;
+}
+
+message ReadJournalRequest {
+  // The latest entry the caller was shown. It never goes back.
+  int64 until_unix = 1;
+}
+
+message JournalSettingsRequest {}
+
+message JournalSettings {
+  // The kinds the caller is not told of. What is not here is told, a kind that
+  // did not exist yet included.
+  repeated JournalKind silent = 1;
+
+  // The cameras of the caller's of which WATCHED is not told.
+  repeated StreamId silent_cameras = 2;
+}
+
+
+
+
 // What the hub holds of a person, for the person themselves: their agents and
 // the cameras those registered, their circles, their invitations, and what was
 // shared with them. Who they are is the identity provider's, and stays there.
@@ -749,9 +957,11 @@ service Person {
   // The hub forgets the caller. Their agents end at once, with their
   // connections, their cameras are released, and the names they gave them are
   // deleted; their circles go, and with them whatever others shared into them;
-  // their invitations are withdrawn; and what was shared with them ends. What
-  // their cameras recorded lasts as long as the archive keeps it, and their
-  // login stays at the identity provider.
+  // their invitations are withdrawn; and what was shared with them ends. Their
+  // journal goes, and others' journals keep what happened without what leads to
+  // them, their cameras' names included. What their cameras recorded lasts as
+  // long as the archive keeps it, and their login stays at the identity
+  // provider.
   rpc Forget(ForgetMeRequest) returns (None) {}
 }
 

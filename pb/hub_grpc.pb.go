@@ -1145,6 +1145,8 @@ const (
 	Sharing_Withdraw_FullMethodName     = "/cams.api.hub.Sharing/Withdraw"
 	Sharing_Peek_FullMethodName         = "/cams.api.hub.Sharing/Peek"
 	Sharing_Accept_FullMethodName       = "/cams.api.hub.Sharing/Accept"
+	Sharing_Decline_FullMethodName      = "/cams.api.hub.Sharing/Decline"
+	Sharing_Answer_FullMethodName       = "/cams.api.hub.Sharing/Answer"
 	Sharing_CreateCircle_FullMethodName = "/cams.api.hub.Sharing/CreateCircle"
 	Sharing_Circles_FullMethodName      = "/cams.api.hub.Sharing/Circles"
 	Sharing_RenameCircle_FullMethodName = "/cams.api.hub.Sharing/RenameCircle"
@@ -1173,6 +1175,13 @@ type SharingClient interface {
 	// The code is accepted, by the caller, which uses it once; the answer is what
 	// it granted.
 	Accept(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*Offer, error)
+	// The code is refused, by the caller, which uses it once: the inviter reads
+	// it in their journal.
+	Decline(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*None, error)
+	// An invitation that names the caller is accepted, or refused. NOT_FOUND
+	// when it can no longer be, or names somebody else. The answer is what it
+	// granted, or would have.
+	Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*Offer, error)
 	// A circle of the caller's own, with nobody in it yet.
 	CreateCircle(ctx context.Context, in *CreateCircleRequest, opts ...grpc.CallOption) (*Circle, error)
 	// The circles the caller owns, and those the caller is in.
@@ -1243,6 +1252,24 @@ func (c *sharingClient) Peek(ctx context.Context, in *CodeRequest, opts ...grpc.
 func (c *sharingClient) Accept(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*Offer, error) {
 	out := new(Offer)
 	err := c.cc.Invoke(ctx, Sharing_Accept_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Decline(ctx context.Context, in *CodeRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sharing_Decline_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sharingClient) Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*Offer, error) {
+	out := new(Offer)
+	err := c.cc.Invoke(ctx, Sharing_Answer_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1355,6 +1382,13 @@ type SharingServer interface {
 	// The code is accepted, by the caller, which uses it once; the answer is what
 	// it granted.
 	Accept(context.Context, *CodeRequest) (*Offer, error)
+	// The code is refused, by the caller, which uses it once: the inviter reads
+	// it in their journal.
+	Decline(context.Context, *CodeRequest) (*None, error)
+	// An invitation that names the caller is accepted, or refused. NOT_FOUND
+	// when it can no longer be, or names somebody else. The answer is what it
+	// granted, or would have.
+	Answer(context.Context, *AnswerRequest) (*Offer, error)
 	// A circle of the caller's own, with nobody in it yet.
 	CreateCircle(context.Context, *CreateCircleRequest) (*Circle, error)
 	// The circles the caller owns, and those the caller is in.
@@ -1397,6 +1431,12 @@ func (UnimplementedSharingServer) Peek(context.Context, *CodeRequest) (*Offer, e
 }
 func (UnimplementedSharingServer) Accept(context.Context, *CodeRequest) (*Offer, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Accept not implemented")
+}
+func (UnimplementedSharingServer) Decline(context.Context, *CodeRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Decline not implemented")
+}
+func (UnimplementedSharingServer) Answer(context.Context, *AnswerRequest) (*Offer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Answer not implemented")
 }
 func (UnimplementedSharingServer) CreateCircle(context.Context, *CreateCircleRequest) (*Circle, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateCircle not implemented")
@@ -1527,6 +1567,42 @@ func _Sharing_Accept_Handler(srv interface{}, ctx context.Context, dec func(inte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SharingServer).Accept(ctx, req.(*CodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Decline_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Decline(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Decline_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Decline(ctx, req.(*CodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sharing_Answer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnswerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SharingServer).Answer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sharing_Answer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SharingServer).Answer(ctx, req.(*AnswerRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1739,6 +1815,14 @@ var Sharing_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Sharing_Accept_Handler,
 		},
 		{
+			MethodName: "Decline",
+			Handler:    _Sharing_Decline_Handler,
+		},
+		{
+			MethodName: "Answer",
+			Handler:    _Sharing_Answer_Handler,
+		},
+		{
 			MethodName: "CreateCircle",
 			Handler:    _Sharing_CreateCircle_Handler,
 		},
@@ -1784,6 +1868,215 @@ var Sharing_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
+	Journal_List_FullMethodName        = "/cams.api.hub.Journal/List"
+	Journal_Read_FullMethodName        = "/cams.api.hub.Journal/Read"
+	Journal_Settings_FullMethodName    = "/cams.api.hub.Journal/Settings"
+	Journal_SetSettings_FullMethodName = "/cams.api.hub.Journal/SetSettings"
+)
+
+// JournalClient is the client API for Journal service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type JournalClient interface {
+	// What happened, the latest first.
+	List(ctx context.Context, in *ListJournalRequest, opts ...grpc.CallOption) (*ListJournalResponse, error)
+	// The caller has seen it, up to a moment.
+	Read(ctx context.Context, in *ReadJournalRequest, opts ...grpc.CallOption) (*None, error)
+	// What the caller is not to be told of.
+	Settings(ctx context.Context, in *JournalSettingsRequest, opts ...grpc.CallOption) (*JournalSettings, error)
+	// Replaces those settings, whole.
+	SetSettings(ctx context.Context, in *JournalSettings, opts ...grpc.CallOption) (*None, error)
+}
+
+type journalClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewJournalClient(cc grpc.ClientConnInterface) JournalClient {
+	return &journalClient{cc}
+}
+
+func (c *journalClient) List(ctx context.Context, in *ListJournalRequest, opts ...grpc.CallOption) (*ListJournalResponse, error) {
+	out := new(ListJournalResponse)
+	err := c.cc.Invoke(ctx, Journal_List_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *journalClient) Read(ctx context.Context, in *ReadJournalRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Journal_Read_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *journalClient) Settings(ctx context.Context, in *JournalSettingsRequest, opts ...grpc.CallOption) (*JournalSettings, error) {
+	out := new(JournalSettings)
+	err := c.cc.Invoke(ctx, Journal_Settings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *journalClient) SetSettings(ctx context.Context, in *JournalSettings, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Journal_SetSettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// JournalServer is the server API for Journal service.
+// All implementations must embed UnimplementedJournalServer
+// for forward compatibility
+type JournalServer interface {
+	// What happened, the latest first.
+	List(context.Context, *ListJournalRequest) (*ListJournalResponse, error)
+	// The caller has seen it, up to a moment.
+	Read(context.Context, *ReadJournalRequest) (*None, error)
+	// What the caller is not to be told of.
+	Settings(context.Context, *JournalSettingsRequest) (*JournalSettings, error)
+	// Replaces those settings, whole.
+	SetSettings(context.Context, *JournalSettings) (*None, error)
+	mustEmbedUnimplementedJournalServer()
+}
+
+// UnimplementedJournalServer must be embedded to have forward compatible implementations.
+type UnimplementedJournalServer struct {
+}
+
+func (UnimplementedJournalServer) List(context.Context, *ListJournalRequest) (*ListJournalResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedJournalServer) Read(context.Context, *ReadJournalRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Read not implemented")
+}
+func (UnimplementedJournalServer) Settings(context.Context, *JournalSettingsRequest) (*JournalSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Settings not implemented")
+}
+func (UnimplementedJournalServer) SetSettings(context.Context, *JournalSettings) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSettings not implemented")
+}
+func (UnimplementedJournalServer) mustEmbedUnimplementedJournalServer() {}
+
+// UnsafeJournalServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to JournalServer will
+// result in compilation errors.
+type UnsafeJournalServer interface {
+	mustEmbedUnimplementedJournalServer()
+}
+
+func RegisterJournalServer(s grpc.ServiceRegistrar, srv JournalServer) {
+	s.RegisterService(&Journal_ServiceDesc, srv)
+}
+
+func _Journal_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListJournalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(JournalServer).List(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Journal_List_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(JournalServer).List(ctx, req.(*ListJournalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Journal_Read_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadJournalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(JournalServer).Read(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Journal_Read_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(JournalServer).Read(ctx, req.(*ReadJournalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Journal_Settings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(JournalSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(JournalServer).Settings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Journal_Settings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(JournalServer).Settings(ctx, req.(*JournalSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Journal_SetSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(JournalSettings)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(JournalServer).SetSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Journal_SetSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(JournalServer).SetSettings(ctx, req.(*JournalSettings))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Journal_ServiceDesc is the grpc.ServiceDesc for Journal service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Journal_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.Journal",
+	HandlerType: (*JournalServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "List",
+			Handler:    _Journal_List_Handler,
+		},
+		{
+			MethodName: "Read",
+			Handler:    _Journal_Read_Handler,
+		},
+		{
+			MethodName: "Settings",
+			Handler:    _Journal_Settings_Handler,
+		},
+		{
+			MethodName: "SetSettings",
+			Handler:    _Journal_SetSettings_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}
+
+const (
 	Person_Forget_FullMethodName = "/cams.api.hub.Person/Forget"
 )
 
@@ -1794,9 +2087,11 @@ type PersonClient interface {
 	// The hub forgets the caller. Their agents end at once, with their
 	// connections, their cameras are released, and the names they gave them are
 	// deleted; their circles go, and with them whatever others shared into them;
-	// their invitations are withdrawn; and what was shared with them ends. What
-	// their cameras recorded lasts as long as the archive keeps it, and their
-	// login stays at the identity provider.
+	// their invitations are withdrawn; and what was shared with them ends. Their
+	// journal goes, and others' journals keep what happened without what leads to
+	// them, their cameras' names included. What their cameras recorded lasts as
+	// long as the archive keeps it, and their login stays at the identity
+	// provider.
 	Forget(ctx context.Context, in *ForgetMeRequest, opts ...grpc.CallOption) (*None, error)
 }
 
@@ -1824,9 +2119,11 @@ type PersonServer interface {
 	// The hub forgets the caller. Their agents end at once, with their
 	// connections, their cameras are released, and the names they gave them are
 	// deleted; their circles go, and with them whatever others shared into them;
-	// their invitations are withdrawn; and what was shared with them ends. What
-	// their cameras recorded lasts as long as the archive keeps it, and their
-	// login stays at the identity provider.
+	// their invitations are withdrawn; and what was shared with them ends. Their
+	// journal goes, and others' journals keep what happened without what leads to
+	// them, their cameras' names included. What their cameras recorded lasts as
+	// long as the archive keeps it, and their login stays at the identity
+	// provider.
 	Forget(context.Context, *ForgetMeRequest) (*None, error)
 	mustEmbedUnimplementedPersonServer()
 }
