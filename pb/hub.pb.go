@@ -1149,6 +1149,7 @@ type AddAgentRequest struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Its label, which whoever a camera of the agent is shared with reads.
 	Label string `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
 }
 
@@ -1301,7 +1302,8 @@ type CertifyAgentRequest struct {
 
 	// The agent to move to a certificate; empty for a new one.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// A new agent's label; ignored when id names one.
+	// A new agent's label, which whoever a camera of the agent is shared with
+	// reads; ignored when id names one.
 	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
 	// The agent's certificate request, PEM. The hub takes its key and nothing
 	// else: the names in the certificate are the hub's.
@@ -1619,7 +1621,8 @@ type Camera struct {
 
 	Id *StreamId `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The agent it is bound to. Empty when it is bound to none, and listed for
-	// its label or a share.
+	// its label or a share: registered, seen_unix, encoding, width, height and
+	// name are then empty too.
 	AgentId string `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
 	// Whether that agent announces it now. A camera stays bound when it is not.
 	Registered bool `protobuf:"varint,3,opt,name=registered,proto3" json:"registered,omitempty"`

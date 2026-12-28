@@ -1792,10 +1792,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type PersonClient interface {
 	// The hub forgets the caller. Their agents end at once, with their
-	// connections, and their cameras are released; their circles go, and with
-	// them whatever others shared into them; their invitations are withdrawn; and
-	// what was shared with them ends. What their cameras recorded lasts as long as
-	// the archive keeps it, and their login stays at the identity provider.
+	// connections, their cameras are released, and the names they gave them are
+	// deleted; their circles go, and with them whatever others shared into them;
+	// their invitations are withdrawn; and what was shared with them ends. What
+	// their cameras recorded lasts as long as the archive keeps it, and their
+	// login stays at the identity provider.
 	Forget(ctx context.Context, in *ForgetMeRequest, opts ...grpc.CallOption) (*None, error)
 }
 
@@ -1821,10 +1822,11 @@ func (c *personClient) Forget(ctx context.Context, in *ForgetMeRequest, opts ...
 // for forward compatibility
 type PersonServer interface {
 	// The hub forgets the caller. Their agents end at once, with their
-	// connections, and their cameras are released; their circles go, and with
-	// them whatever others shared into them; their invitations are withdrawn; and
-	// what was shared with them ends. What their cameras recorded lasts as long as
-	// the archive keeps it, and their login stays at the identity provider.
+	// connections, their cameras are released, and the names they gave them are
+	// deleted; their circles go, and with them whatever others shared into them;
+	// their invitations are withdrawn; and what was shared with them ends. What
+	// their cameras recorded lasts as long as the archive keeps it, and their
+	// login stays at the identity provider.
 	Forget(context.Context, *ForgetMeRequest) (*None, error)
 	mustEmbedUnimplementedPersonServer()
 }

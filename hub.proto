@@ -342,6 +342,7 @@ message Agent {
 }
 
 message AddAgentRequest {
+  // Its label, which whoever a camera of the agent is shared with reads.
   string label = 1;
 }
 
@@ -360,7 +361,8 @@ message CertifyAgentRequest {
   // The agent to move to a certificate; empty for a new one.
   string id = 1;
 
-  // A new agent's label; ignored when id names one.
+  // A new agent's label, which whoever a camera of the agent is shared with
+  // reads; ignored when id names one.
   string label = 2;
 
   // The agent's certificate request, PEM. The hub takes its key and nothing
@@ -415,7 +417,8 @@ message Camera {
   StreamId id = 1;
 
   // The agent it is bound to. Empty when it is bound to none, and listed for
-  // its label or a share.
+  // its label or a share: registered, seen_unix, encoding, width, height and
+  // name are then empty too.
   string agent_id = 2;
 
   // Whether that agent announces it now. A camera stays bound when it is not.
@@ -744,10 +747,11 @@ message SharedWithMeResponse {
 // shared with them. Who they are is the identity provider's, and stays there.
 service Person {
   // The hub forgets the caller. Their agents end at once, with their
-  // connections, and their cameras are released; their circles go, and with
-  // them whatever others shared into them; their invitations are withdrawn; and
-  // what was shared with them ends. What their cameras recorded lasts as long as
-  // the archive keeps it, and their login stays at the identity provider.
+  // connections, their cameras are released, and the names they gave them are
+  // deleted; their circles go, and with them whatever others shared into them;
+  // their invitations are withdrawn; and what was shared with them ends. What
+  // their cameras recorded lasts as long as the archive keeps it, and their
+  // login stays at the identity provider.
   rpc Forget(ForgetMeRequest) returns (None) {}
 }
 
