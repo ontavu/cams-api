@@ -139,6 +139,10 @@ message RegisterRequest {
   // reported. It bounds how short a fragment can be, since a fragment only
   // breaks on a keyframe, and therefore how low the latency can go.
   uint32 gop_length = 5;
+
+  // What the camera calls itself, as the agent read it from the camera. Empty
+  // when unknown, which leaves what an earlier registration said.
+  string name = 6;
 }
 
 
@@ -297,6 +301,11 @@ service Agents {
   // The agent goes: its credential ends at once and its connection with it,
   // and its cameras are released.
   rpc Revoke(RevokeAgentRequest) returns (None) {}
+
+  // Rename relabels an agent of the caller's, and shows its label from then on
+  // to whoever its cameras are shared with. The label it already has is
+  // accepted, and only shows it.
+  rpc Rename(RenameAgentRequest) returns (None) {}
 }
 
 enum AgentCredential {
@@ -309,7 +318,8 @@ message Agent {
   // The hub's name for it, which the person never chooses.
   string id = 1;
 
-  // The person's name for it: "home", "the warehouse".
+  // The person's name for it: "home", "the warehouse". Whoever its cameras are
+  // shared with reads it too, once label_shown.
   string label = 2;
 
   AgentCredential credential = 3;
@@ -326,6 +336,9 @@ message Agent {
 
   // Whether it holds a connection to the hub now.
   bool online = 7;
+
+  // Whether whoever its cameras are shared with reads its label.
+  bool label_shown = 8;
 }
 
 message AddAgentRequest {
@@ -373,6 +386,11 @@ message RevokeAgentRequest {
   string id = 1;
 }
 
+message RenameAgentRequest {
+  string id = 1;
+  string label = 2;
+}
+
 
 
 
@@ -380,18 +398,24 @@ message RevokeAgentRequest {
 // agent that first registered it, and to no other, until the person releases
 // it; an agent uploads only the cameras bound to it.
 service Cameras {
-  // The caller's cameras.
+  // The caller's cameras: those bound to an agent, and the released ones that
+  // have a label or a share.
   rpc List(ListCamerasRequest) returns (ListCamerasResponse) {}
 
   // The camera is no longer bound to its agent, so that another of the
   // person's agents may register it.
   rpc Release(ReleaseCameraRequest) returns (None) {}
+
+  // Rename gives a camera of the caller's a label, which outlives its release.
+  // An empty one removes it.
+  rpc Rename(RenameCameraRequest) returns (None) {}
 }
 
 message Camera {
   StreamId id = 1;
 
-  // The agent it is bound to.
+  // The agent it is bound to. Empty when it is bound to none, and listed for
+  // its label or a share.
   string agent_id = 2;
 
   // Whether that agent announces it now. A camera stays bound when it is not.
@@ -404,6 +428,12 @@ message Camera {
   VideoEncoding encoding = 5;
   uint32 width = 6;
   uint32 height = 7;
+
+  // The owner's name for it. Empty for none.
+  string label = 8;
+
+  // What the camera calls itself. Empty when unknown.
+  string name = 9;
 }
 
 message ListCamerasRequest {}
@@ -415,6 +445,13 @@ message ListCamerasResponse {
 message ReleaseCameraRequest {
   // One of the caller's cameras: its user is the caller, or empty.
   StreamId id = 1;
+}
+
+message RenameCameraRequest {
+  // One of the caller's cameras: its user is the caller, or empty.
+  StreamId id = 1;
+
+  string label = 2;
 }
 
 
@@ -686,6 +723,13 @@ message SharedCamera {
 
   // The note of the invitation it came with, when it came with one.
   string note = 2;
+
+  // Its owner's label, or else what the camera calls itself. Empty for neither.
+  string name = 3;
+
+  // The label of the agent it is bound to. Empty when it is bound to none, or
+  // when that label is not shown.
+  string place = 4;
 }
 
 message SharedWithMeResponse {

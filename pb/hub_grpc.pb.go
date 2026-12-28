@@ -666,6 +666,7 @@ const (
 	Agents_Certify_FullMethodName = "/cams.api.hub.Agents/Certify"
 	Agents_List_FullMethodName    = "/cams.api.hub.Agents/List"
 	Agents_Revoke_FullMethodName  = "/cams.api.hub.Agents/Revoke"
+	Agents_Rename_FullMethodName  = "/cams.api.hub.Agents/Rename"
 )
 
 // AgentsClient is the client API for Agents service.
@@ -688,6 +689,10 @@ type AgentsClient interface {
 	// The agent goes: its credential ends at once and its connection with it,
 	// and its cameras are released.
 	Revoke(ctx context.Context, in *RevokeAgentRequest, opts ...grpc.CallOption) (*None, error)
+	// Rename relabels an agent of the caller's, and shows its label from then on
+	// to whoever its cameras are shared with. The label it already has is
+	// accepted, and only shows it.
+	Rename(ctx context.Context, in *RenameAgentRequest, opts ...grpc.CallOption) (*None, error)
 }
 
 type agentsClient struct {
@@ -743,6 +748,15 @@ func (c *agentsClient) Revoke(ctx context.Context, in *RevokeAgentRequest, opts 
 	return out, nil
 }
 
+func (c *agentsClient) Rename(ctx context.Context, in *RenameAgentRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Agents_Rename_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AgentsServer is the server API for Agents service.
 // All implementations must embed UnimplementedAgentsServer
 // for forward compatibility
@@ -763,6 +777,10 @@ type AgentsServer interface {
 	// The agent goes: its credential ends at once and its connection with it,
 	// and its cameras are released.
 	Revoke(context.Context, *RevokeAgentRequest) (*None, error)
+	// Rename relabels an agent of the caller's, and shows its label from then on
+	// to whoever its cameras are shared with. The label it already has is
+	// accepted, and only shows it.
+	Rename(context.Context, *RenameAgentRequest) (*None, error)
 	mustEmbedUnimplementedAgentsServer()
 }
 
@@ -784,6 +802,9 @@ func (UnimplementedAgentsServer) List(context.Context, *ListAgentsRequest) (*Lis
 }
 func (UnimplementedAgentsServer) Revoke(context.Context, *RevokeAgentRequest) (*None, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Revoke not implemented")
+}
+func (UnimplementedAgentsServer) Rename(context.Context, *RenameAgentRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Rename not implemented")
 }
 func (UnimplementedAgentsServer) mustEmbedUnimplementedAgentsServer() {}
 
@@ -888,6 +909,24 @@ func _Agents_Revoke_Handler(srv interface{}, ctx context.Context, dec func(inter
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Agents_Rename_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenameAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentsServer).Rename(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agents_Rename_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentsServer).Rename(ctx, req.(*RenameAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Agents_ServiceDesc is the grpc.ServiceDesc for Agents service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -915,6 +954,10 @@ var Agents_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "Revoke",
 			Handler:    _Agents_Revoke_Handler,
 		},
+		{
+			MethodName: "Rename",
+			Handler:    _Agents_Rename_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "hub.proto",
@@ -923,17 +966,22 @@ var Agents_ServiceDesc = grpc.ServiceDesc{
 const (
 	Cameras_List_FullMethodName    = "/cams.api.hub.Cameras/List"
 	Cameras_Release_FullMethodName = "/cams.api.hub.Cameras/Release"
+	Cameras_Rename_FullMethodName  = "/cams.api.hub.Cameras/Rename"
 )
 
 // CamerasClient is the client API for Cameras service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CamerasClient interface {
-	// The caller's cameras.
+	// The caller's cameras: those bound to an agent, and the released ones that
+	// have a label or a share.
 	List(ctx context.Context, in *ListCamerasRequest, opts ...grpc.CallOption) (*ListCamerasResponse, error)
 	// The camera is no longer bound to its agent, so that another of the
 	// person's agents may register it.
 	Release(ctx context.Context, in *ReleaseCameraRequest, opts ...grpc.CallOption) (*None, error)
+	// Rename gives a camera of the caller's a label, which outlives its release.
+	// An empty one removes it.
+	Rename(ctx context.Context, in *RenameCameraRequest, opts ...grpc.CallOption) (*None, error)
 }
 
 type camerasClient struct {
@@ -962,15 +1010,28 @@ func (c *camerasClient) Release(ctx context.Context, in *ReleaseCameraRequest, o
 	return out, nil
 }
 
+func (c *camerasClient) Rename(ctx context.Context, in *RenameCameraRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Cameras_Rename_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CamerasServer is the server API for Cameras service.
 // All implementations must embed UnimplementedCamerasServer
 // for forward compatibility
 type CamerasServer interface {
-	// The caller's cameras.
+	// The caller's cameras: those bound to an agent, and the released ones that
+	// have a label or a share.
 	List(context.Context, *ListCamerasRequest) (*ListCamerasResponse, error)
 	// The camera is no longer bound to its agent, so that another of the
 	// person's agents may register it.
 	Release(context.Context, *ReleaseCameraRequest) (*None, error)
+	// Rename gives a camera of the caller's a label, which outlives its release.
+	// An empty one removes it.
+	Rename(context.Context, *RenameCameraRequest) (*None, error)
 	mustEmbedUnimplementedCamerasServer()
 }
 
@@ -983,6 +1044,9 @@ func (UnimplementedCamerasServer) List(context.Context, *ListCamerasRequest) (*L
 }
 func (UnimplementedCamerasServer) Release(context.Context, *ReleaseCameraRequest) (*None, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Release not implemented")
+}
+func (UnimplementedCamerasServer) Rename(context.Context, *RenameCameraRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Rename not implemented")
 }
 func (UnimplementedCamerasServer) mustEmbedUnimplementedCamerasServer() {}
 
@@ -1033,6 +1097,24 @@ func _Cameras_Release_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Cameras_Rename_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenameCameraRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CamerasServer).Rename(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cameras_Rename_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CamerasServer).Rename(ctx, req.(*RenameCameraRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Cameras_ServiceDesc is the grpc.ServiceDesc for Cameras service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1047,6 +1129,10 @@ var Cameras_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Release",
 			Handler:    _Cameras_Release_Handler,
+		},
+		{
+			MethodName: "Rename",
+			Handler:    _Cameras_Rename_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
