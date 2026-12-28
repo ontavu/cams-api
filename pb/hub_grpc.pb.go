@@ -286,6 +286,7 @@ var Uploader_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	Registrar_Register_FullMethodName = "/cams.api.hub.Registrar/Register"
+	Registrar_Report_FullMethodName   = "/cams.api.hub.Registrar/Report"
 )
 
 // RegistrarClient is the client API for Registrar service.
@@ -293,6 +294,18 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RegistrarClient interface {
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*None, error)
+	// Something happens in front of a camera the agent registered, and the camera
+	// is wanted for it, as it is by a person who watches it: the hub has the agent
+	// stream it, and so records it while nobody watches.
+	//
+	// It is a wish like Viewer.Play's, for the lease the answer gives. The agent
+	// reports again before the lease ends for as long as the thing lasts, and says
+	// nothing when it is over: what is left of the lease is recorded too.
+	//
+	// FAILED_PRECONDITION when the hub does not know the camera as this agent's:
+	// it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
+	// older than this method, which records what somebody watches and no more.
+	Report(ctx context.Context, in *ReportRequest, opts ...grpc.CallOption) (*ReportAnswer, error)
 }
 
 type registrarClient struct {
@@ -312,11 +325,32 @@ func (c *registrarClient) Register(ctx context.Context, in *RegisterRequest, opt
 	return out, nil
 }
 
+func (c *registrarClient) Report(ctx context.Context, in *ReportRequest, opts ...grpc.CallOption) (*ReportAnswer, error) {
+	out := new(ReportAnswer)
+	err := c.cc.Invoke(ctx, Registrar_Report_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RegistrarServer is the server API for Registrar service.
 // All implementations must embed UnimplementedRegistrarServer
 // for forward compatibility
 type RegistrarServer interface {
 	Register(context.Context, *RegisterRequest) (*None, error)
+	// Something happens in front of a camera the agent registered, and the camera
+	// is wanted for it, as it is by a person who watches it: the hub has the agent
+	// stream it, and so records it while nobody watches.
+	//
+	// It is a wish like Viewer.Play's, for the lease the answer gives. The agent
+	// reports again before the lease ends for as long as the thing lasts, and says
+	// nothing when it is over: what is left of the lease is recorded too.
+	//
+	// FAILED_PRECONDITION when the hub does not know the camera as this agent's:
+	// it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
+	// older than this method, which records what somebody watches and no more.
+	Report(context.Context, *ReportRequest) (*ReportAnswer, error)
 	mustEmbedUnimplementedRegistrarServer()
 }
 
@@ -326,6 +360,9 @@ type UnimplementedRegistrarServer struct {
 
 func (UnimplementedRegistrarServer) Register(context.Context, *RegisterRequest) (*None, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Register not implemented")
+}
+func (UnimplementedRegistrarServer) Report(context.Context, *ReportRequest) (*ReportAnswer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Report not implemented")
 }
 func (UnimplementedRegistrarServer) mustEmbedUnimplementedRegistrarServer() {}
 
@@ -358,6 +395,24 @@ func _Registrar_Register_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Registrar_Report_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RegistrarServer).Report(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Registrar_Report_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RegistrarServer).Report(ctx, req.(*ReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Registrar_ServiceDesc is the grpc.ServiceDesc for Registrar service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -368,6 +423,10 @@ var Registrar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Register",
 			Handler:    _Registrar_Register_Handler,
+		},
+		{
+			MethodName: "Report",
+			Handler:    _Registrar_Report_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -964,9 +1023,10 @@ var Agents_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	Cameras_List_FullMethodName    = "/cams.api.hub.Cameras/List"
-	Cameras_Release_FullMethodName = "/cams.api.hub.Cameras/Release"
-	Cameras_Rename_FullMethodName  = "/cams.api.hub.Cameras/Rename"
+	Cameras_List_FullMethodName      = "/cams.api.hub.Cameras/List"
+	Cameras_Release_FullMethodName   = "/cams.api.hub.Cameras/Release"
+	Cameras_Rename_FullMethodName    = "/cams.api.hub.Cameras/Rename"
+	Cameras_Happening_FullMethodName = "/cams.api.hub.Cameras/Happening"
 )
 
 // CamerasClient is the client API for Cameras service.
@@ -982,6 +1042,12 @@ type CamerasClient interface {
 	// Rename gives a camera of the caller's a label, which outlives its release.
 	// An empty one removes it.
 	Rename(ctx context.Context, in *RenameCameraRequest, opts ...grpc.CallOption) (*None, error)
+	// What happens now in front of the cameras the request names, as their agents
+	// report it: what a page that shows several asks every few seconds, to bring
+	// forward the one to look at. A camera the caller may not watch is left out,
+	// as is one in front of which nothing happens, so that the answer does not
+	// tell them apart. INVALID_ARGUMENT for too many cameras.
+	Happening(ctx context.Context, in *HappeningRequest, opts ...grpc.CallOption) (*HappeningResponse, error)
 }
 
 type camerasClient struct {
@@ -1019,6 +1085,15 @@ func (c *camerasClient) Rename(ctx context.Context, in *RenameCameraRequest, opt
 	return out, nil
 }
 
+func (c *camerasClient) Happening(ctx context.Context, in *HappeningRequest, opts ...grpc.CallOption) (*HappeningResponse, error) {
+	out := new(HappeningResponse)
+	err := c.cc.Invoke(ctx, Cameras_Happening_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CamerasServer is the server API for Cameras service.
 // All implementations must embed UnimplementedCamerasServer
 // for forward compatibility
@@ -1032,6 +1107,12 @@ type CamerasServer interface {
 	// Rename gives a camera of the caller's a label, which outlives its release.
 	// An empty one removes it.
 	Rename(context.Context, *RenameCameraRequest) (*None, error)
+	// What happens now in front of the cameras the request names, as their agents
+	// report it: what a page that shows several asks every few seconds, to bring
+	// forward the one to look at. A camera the caller may not watch is left out,
+	// as is one in front of which nothing happens, so that the answer does not
+	// tell them apart. INVALID_ARGUMENT for too many cameras.
+	Happening(context.Context, *HappeningRequest) (*HappeningResponse, error)
 	mustEmbedUnimplementedCamerasServer()
 }
 
@@ -1047,6 +1128,9 @@ func (UnimplementedCamerasServer) Release(context.Context, *ReleaseCameraRequest
 }
 func (UnimplementedCamerasServer) Rename(context.Context, *RenameCameraRequest) (*None, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Rename not implemented")
+}
+func (UnimplementedCamerasServer) Happening(context.Context, *HappeningRequest) (*HappeningResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Happening not implemented")
 }
 func (UnimplementedCamerasServer) mustEmbedUnimplementedCamerasServer() {}
 
@@ -1115,6 +1199,24 @@ func _Cameras_Rename_Handler(srv interface{}, ctx context.Context, dec func(inte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Cameras_Happening_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HappeningRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CamerasServer).Happening(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cameras_Happening_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CamerasServer).Happening(ctx, req.(*HappeningRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Cameras_ServiceDesc is the grpc.ServiceDesc for Cameras service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1133,6 +1235,10 @@ var Cameras_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Rename",
 			Handler:    _Cameras_Rename_Handler,
+		},
+		{
+			MethodName: "Happening",
+			Handler:    _Cameras_Happening_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

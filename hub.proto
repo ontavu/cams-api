@@ -102,9 +102,23 @@ message DownstreamMediaFrame {
 
 
 // The service is dedicated to the agents
-// It is used for authentication and registration of their cameras
+// It is used for authentication and registration of their cameras, and for what
+// happens in front of them
 service Registrar {
   rpc Register(RegisterRequest) returns (None) {}
+
+  // Something happens in front of a camera the agent registered, and the camera
+  // is wanted for it, as it is by a person who watches it: the hub has the agent
+  // stream it, and so records it while nobody watches.
+  //
+  // It is a wish like Viewer.Play's, for the lease the answer gives. The agent
+  // reports again before the lease ends for as long as the thing lasts, and says
+  // nothing when it is over: what is left of the lease is recorded too.
+  //
+  // FAILED_PRECONDITION when the hub does not know the camera as this agent's:
+  // it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
+  // older than this method, which records what somebody watches and no more.
+  rpc Report(ReportRequest) returns (ReportAnswer) {}
 }
 
 enum VideoEncoding {
@@ -143,6 +157,26 @@ message RegisterRequest {
   // What the camera calls itself, as the agent read it from the camera. Empty
   // when unknown, which leaves what an earlier registration said.
   string name = 6;
+}
+
+// What a camera noticed. The camera says so itself: neither the agent nor the
+// hub looks at the pictures.
+enum EventKind {
+  // An agent newer than the hub may report a kind the hub does not know, which
+  // wants the camera all the same.
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_MOTION = 1;
+}
+
+message ReportRequest {
+  StreamId id = 1;
+  EventKind kind = 2;
+}
+
+message ReportAnswer {
+  // How long the camera is wanted for, in seconds, unless the agent reports
+  // again.
+  uint32 lease_seconds = 1;
 }
 
 
@@ -411,6 +445,34 @@ service Cameras {
   // Rename gives a camera of the caller's a label, which outlives its release.
   // An empty one removes it.
   rpc Rename(RenameCameraRequest) returns (None) {}
+
+  // What happens now in front of the cameras the request names, as their agents
+  // report it: what a page that shows several asks every few seconds, to bring
+  // forward the one to look at. A camera the caller may not watch is left out,
+  // as is one in front of which nothing happens, so that the answer does not
+  // tell them apart. INVALID_ARGUMENT for too many cameras.
+  rpc Happening(HappeningRequest) returns (HappeningResponse) {}
+}
+
+message HappeningRequest {
+  // 64 at most.
+  repeated StreamId ids = 1;
+}
+
+message HappeningResponse {
+  repeated Happening happenings = 1;
+}
+
+message Happening {
+  StreamId id = 1;
+
+  // The first thing that was reported of it. A page shows a kind it does not
+  // know as something that happens.
+  EventKind kind = 2;
+
+  // When it began, in seconds since the Unix epoch. What stops and starts again
+  // is another one.
+  int64 since_unix = 3;
 }
 
 message Camera {
