@@ -445,6 +445,34 @@ service Cameras {
   // Rename gives a camera of the caller's a label, which outlives its release.
   // An empty one removes it.
   rpc Rename(RenameCameraRequest) returns (None) {}
+
+  // What happens now in front of the cameras the request names, as their agents
+  // report it: what a page that shows several asks every few seconds, to bring
+  // forward the one to look at. A camera the caller may not watch is left out,
+  // as is one in front of which nothing happens, so that the answer does not
+  // tell them apart. INVALID_ARGUMENT for too many cameras.
+  rpc Happening(HappeningRequest) returns (HappeningResponse) {}
+}
+
+message HappeningRequest {
+  // 64 at most.
+  repeated StreamId ids = 1;
+}
+
+message HappeningResponse {
+  repeated Happening happenings = 1;
+}
+
+message Happening {
+  StreamId id = 1;
+
+  // The first thing that was reported of it. A page shows a kind it does not
+  // know as something that happens.
+  EventKind kind = 2;
+
+  // When it began, in seconds since the Unix epoch. What stops and starts again
+  // is another one.
+  int64 since_unix = 3;
 }
 
 message Camera {

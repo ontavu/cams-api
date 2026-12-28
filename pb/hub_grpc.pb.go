@@ -1023,9 +1023,10 @@ var Agents_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	Cameras_List_FullMethodName    = "/cams.api.hub.Cameras/List"
-	Cameras_Release_FullMethodName = "/cams.api.hub.Cameras/Release"
-	Cameras_Rename_FullMethodName  = "/cams.api.hub.Cameras/Rename"
+	Cameras_List_FullMethodName      = "/cams.api.hub.Cameras/List"
+	Cameras_Release_FullMethodName   = "/cams.api.hub.Cameras/Release"
+	Cameras_Rename_FullMethodName    = "/cams.api.hub.Cameras/Rename"
+	Cameras_Happening_FullMethodName = "/cams.api.hub.Cameras/Happening"
 )
 
 // CamerasClient is the client API for Cameras service.
@@ -1041,6 +1042,12 @@ type CamerasClient interface {
 	// Rename gives a camera of the caller's a label, which outlives its release.
 	// An empty one removes it.
 	Rename(ctx context.Context, in *RenameCameraRequest, opts ...grpc.CallOption) (*None, error)
+	// What happens now in front of the cameras the request names, as their agents
+	// report it: what a page that shows several asks every few seconds, to bring
+	// forward the one to look at. A camera the caller may not watch is left out,
+	// as is one in front of which nothing happens, so that the answer does not
+	// tell them apart. INVALID_ARGUMENT for too many cameras.
+	Happening(ctx context.Context, in *HappeningRequest, opts ...grpc.CallOption) (*HappeningResponse, error)
 }
 
 type camerasClient struct {
@@ -1078,6 +1085,15 @@ func (c *camerasClient) Rename(ctx context.Context, in *RenameCameraRequest, opt
 	return out, nil
 }
 
+func (c *camerasClient) Happening(ctx context.Context, in *HappeningRequest, opts ...grpc.CallOption) (*HappeningResponse, error) {
+	out := new(HappeningResponse)
+	err := c.cc.Invoke(ctx, Cameras_Happening_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CamerasServer is the server API for Cameras service.
 // All implementations must embed UnimplementedCamerasServer
 // for forward compatibility
@@ -1091,6 +1107,12 @@ type CamerasServer interface {
 	// Rename gives a camera of the caller's a label, which outlives its release.
 	// An empty one removes it.
 	Rename(context.Context, *RenameCameraRequest) (*None, error)
+	// What happens now in front of the cameras the request names, as their agents
+	// report it: what a page that shows several asks every few seconds, to bring
+	// forward the one to look at. A camera the caller may not watch is left out,
+	// as is one in front of which nothing happens, so that the answer does not
+	// tell them apart. INVALID_ARGUMENT for too many cameras.
+	Happening(context.Context, *HappeningRequest) (*HappeningResponse, error)
 	mustEmbedUnimplementedCamerasServer()
 }
 
@@ -1106,6 +1128,9 @@ func (UnimplementedCamerasServer) Release(context.Context, *ReleaseCameraRequest
 }
 func (UnimplementedCamerasServer) Rename(context.Context, *RenameCameraRequest) (*None, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Rename not implemented")
+}
+func (UnimplementedCamerasServer) Happening(context.Context, *HappeningRequest) (*HappeningResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Happening not implemented")
 }
 func (UnimplementedCamerasServer) mustEmbedUnimplementedCamerasServer() {}
 
@@ -1174,6 +1199,24 @@ func _Cameras_Rename_Handler(srv interface{}, ctx context.Context, dec func(inte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Cameras_Happening_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HappeningRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CamerasServer).Happening(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cameras_Happening_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CamerasServer).Happening(ctx, req.(*HappeningRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Cameras_ServiceDesc is the grpc.ServiceDesc for Cameras service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1192,6 +1235,10 @@ var Cameras_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Rename",
 			Handler:    _Cameras_Rename_Handler,
+		},
+		{
+			MethodName: "Happening",
+			Handler:    _Cameras_Happening_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
