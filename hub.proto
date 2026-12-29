@@ -566,7 +566,8 @@ message Happening {
   // is another one.
   int64 since_unix = 3;
 
-  // Which noise, for EVENT_KIND_NOISE.
+  // Which noise, for EVENT_KIND_NOISE. What is heard is the owner's alone, so
+  // that whoever else may watch the camera is told of an EVENT_KIND_UNSPECIFIED.
   Noise noise = 4;
 }
 
@@ -630,7 +631,7 @@ service Sounds {
   // agrees. A camera that is released is no longer listened to.
   //
   // FAILED_PRECONDITION when they do not say it, or when nothing can listen to
-  // that camera.
+  // that camera. To stop listening is never refused.
   rpc Listen(ListenRequest) returns (None) {}
 
   // What was heard, the newest first.

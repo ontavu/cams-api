@@ -2303,7 +2303,8 @@ type Happening struct {
 	// When it began, in seconds since the Unix epoch. What stops and starts again
 	// is another one.
 	SinceUnix int64 `protobuf:"varint,3,opt,name=since_unix,json=sinceUnix,proto3" json:"since_unix,omitempty"`
-	// Which noise, for EVENT_KIND_NOISE.
+	// Which noise, for EVENT_KIND_NOISE. What is heard is the owner's alone, so
+	// that whoever else may watch the camera is told of an EVENT_KIND_UNSPECIFIED.
 	Noise Noise `protobuf:"varint,4,opt,name=noise,proto3,enum=cams.api.hub.Noise" json:"noise,omitempty"`
 }
 

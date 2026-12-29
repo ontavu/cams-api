@@ -1327,7 +1327,7 @@ type SoundsClient interface {
 	// agrees. A camera that is released is no longer listened to.
 	//
 	// FAILED_PRECONDITION when they do not say it, or when nothing can listen to
-	// that camera.
+	// that camera. To stop listening is never refused.
 	Listen(ctx context.Context, in *ListenRequest, opts ...grpc.CallOption) (*None, error)
 	// What was heard, the newest first.
 	Heard(ctx context.Context, in *HeardRequest, opts ...grpc.CallOption) (*HeardResponse, error)
@@ -1390,7 +1390,7 @@ type SoundsServer interface {
 	// agrees. A camera that is released is no longer listened to.
 	//
 	// FAILED_PRECONDITION when they do not say it, or when nothing can listen to
-	// that camera.
+	// that camera. To stop listening is never refused.
 	Listen(context.Context, *ListenRequest) (*None, error)
 	// What was heard, the newest first.
 	Heard(context.Context, *HeardRequest) (*HeardResponse, error)
