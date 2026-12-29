@@ -119,6 +119,22 @@ service Registrar {
   // it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
   // older than this method, which records what somebody watches and no more.
   rpc Report(ReportRequest) returns (ReportAnswer) {}
+
+  // What was heard near a camera the agent registered, and in return what its
+  // owner wants listened to from now on. Words and the names of noises, never
+  // sound: that is understood where the camera is, and does not leave it.
+  //
+  // An agent calls it for a camera it can listen to and for no other, which is
+  // how the hub knows that it can: every ask_seconds of the last answer with
+  // nothing heard, and as soon as something is. It listens to nothing until an
+  // answer says so.
+  //
+  // The hub keeps what the owner asked for at the time of the call, and drops
+  // the rest without a word: an agent that did not hear of a change yet is not
+  // at fault. FAILED_PRECONDITION as for Report, INVALID_ARGUMENT for more than
+  // 100 sounds. UNIMPLEMENTED from a hub older than this method, for which
+  // nothing is listened to.
+  rpc Hear(HearRequest) returns (HearAnswer) {}
 }
 
 enum VideoEncoding {
@@ -159,13 +175,16 @@ message RegisterRequest {
   string name = 6;
 }
 
-// What a camera noticed. The camera says so itself: neither the agent nor the
-// hub looks at the pictures.
+// What happens near a camera. The camera says so itself, but for a noise:
+// neither the agent nor the hub looks at the pictures.
 enum EventKind {
   // An agent newer than the hub may report a kind the hub does not know, which
   // wants the camera all the same.
   EVENT_KIND_UNSPECIFIED = 0;
   EVENT_KIND_MOTION = 1;
+  // A noise the owner asked to be told of. Never in a ReportRequest: the hub
+  // makes it of what Registrar.Hear hands over.
+  EVENT_KIND_NOISE = 2;
 }
 
 message ReportRequest {
@@ -178,6 +197,79 @@ message ReportAnswer {
   // again.
   uint32 lease_seconds = 1;
 }
+
+message HearRequest {
+  StreamId id = 1;
+
+  // 100 at most.
+  repeated HeardSound sounds = 2;
+}
+
+message HearAnswer {
+  Listening listening = 1;
+
+  // When to ask again, with or without something heard.
+  uint32 ask_seconds = 2;
+}
+
+// How much of what is heard is listened to, from the least to the most.
+enum Listening {
+  // An agent and a page take a value they do not know as this one.
+  LISTENING_OFF = 0;
+  LISTENING_NOISES = 1;
+  // Noises, and what people say.
+  LISTENING_ALL = 2;
+}
+
+enum Noise {
+  // A noise with no name here, or with one that is newer than the reader.
+  NOISE_UNSPECIFIED = 0;
+  NOISE_GLASS_BREAK = 1;
+  NOISE_ALARM = 2;
+  NOISE_SCREAM = 3;
+  NOISE_GUNSHOT = 4;
+  NOISE_KNOCK = 5;
+  NOISE_DOORBELL = 6;
+  NOISE_DOOR_SLAM = 7;
+  NOISE_DOG_BARK = 8;
+  NOISE_BABY_CRY = 9;
+}
+
+// One thing that was heard near a camera.
+//
+// How far to believe it is the lower of its two scores, never their mean: a
+// model that is sure of itself about a sound nobody could hear is worth
+// nothing. Neither is a probability.
+message HeardSound {
+  // The agent's name for it, unique for the camera: one sent again, for want of
+  // an answer, is kept once.
+  string id = 1;
+
+  // When it began, in milliseconds since the Unix epoch, and how long it lasted.
+  int64 at_unix_ms = 2;
+  uint32 duration_ms = 3;
+
+  oneof what {
+    Speech speech = 4;
+    Noise noise = 5;
+  }
+
+  // How sure the model is of what it heard, from 0 to 100.
+  uint32 confidence = 6;
+
+  // What the sound was worth, from 0 to 100, measured without the model: how far
+  // it stands out from what surrounds it, and whether it was cut short.
+  uint32 quality = 7;
+}
+
+message Speech {
+  // What was said, as the model wrote it.
+  string text = 1;
+
+  // Its language, as a BCP 47 tag. Empty when unknown.
+  string language = 2;
+}
+
 
 
 
@@ -473,6 +565,9 @@ message Happening {
   // When it began, in seconds since the Unix epoch. What stops and starts again
   // is another one.
   int64 since_unix = 3;
+
+  // Which noise, for EVENT_KIND_NOISE.
+  Noise noise = 4;
 }
 
 message Camera {
@@ -517,6 +612,83 @@ message RenameCameraRequest {
   StreamId id = 1;
 
   string label = 2;
+}
+
+
+
+
+// What is heard near a person's cameras: words, and the names of noises. It is
+// the owner's alone. Sharing a camera does not share it, and no role opens it.
+//
+// Every request names one of the caller's cameras: its user is the caller, or
+// empty.
+service Sounds {
+  rpc Settings(SoundSettingsRequest) returns (SoundSettings) {}
+
+  // What to listen to from now on. Nothing is, until the owner says so for that
+  // camera, and that the place is private and whoever comes there knows and
+  // agrees. A camera that is released is no longer listened to.
+  //
+  // FAILED_PRECONDITION when they do not say it, or when nothing can listen to
+  // that camera.
+  rpc Listen(ListenRequest) returns (None) {}
+
+  // What was heard, the newest first.
+  rpc Heard(HeardRequest) returns (HeardResponse) {}
+
+  // Everything that was heard near the camera goes. What it listens to stays as
+  // it is, and so does what it recorded.
+  rpc Erase(EraseHeardRequest) returns (None) {}
+}
+
+message SoundSettingsRequest {
+  StreamId id = 1;
+}
+
+message SoundSettings {
+  Listening listening = 1;
+
+  // The noises that count as something happening: each has the camera recorded,
+  // and brought forward by Cameras.Happening. One the hub would not believe
+  // does not.
+  repeated Noise noises = 2;
+
+  // Whether something can listen to the camera now: it has a microphone, and
+  // its agent has what it takes.
+  bool available = 3;
+
+  // How many days what was heard is kept.
+  uint32 kept_days = 4;
+}
+
+message ListenRequest {
+  StreamId id = 1;
+  Listening listening = 2;
+
+  // As in SoundSettings. The other noises are written down all the same.
+  repeated Noise noises = 3;
+
+  // The owner says that the place is private, and that whoever comes there knows
+  // and agrees. Required, but to stop listening.
+  bool agreed = 4;
+}
+
+message HeardRequest {
+  StreamId id = 1;
+
+  // How many at most: the hub's own bound when zero, or when larger.
+  uint32 limit = 2;
+}
+
+message HeardResponse {
+  repeated HeardSound sounds = 1;
+
+  // Whether older ones were left out.
+  bool more = 2;
+}
+
+message EraseHeardRequest {
+  StreamId id = 1;
 }
 
 

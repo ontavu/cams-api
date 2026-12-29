@@ -287,6 +287,7 @@ var Uploader_ServiceDesc = grpc.ServiceDesc{
 const (
 	Registrar_Register_FullMethodName = "/cams.api.hub.Registrar/Register"
 	Registrar_Report_FullMethodName   = "/cams.api.hub.Registrar/Report"
+	Registrar_Hear_FullMethodName     = "/cams.api.hub.Registrar/Hear"
 )
 
 // RegistrarClient is the client API for Registrar service.
@@ -306,6 +307,21 @@ type RegistrarClient interface {
 	// it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
 	// older than this method, which records what somebody watches and no more.
 	Report(ctx context.Context, in *ReportRequest, opts ...grpc.CallOption) (*ReportAnswer, error)
+	// What was heard near a camera the agent registered, and in return what its
+	// owner wants listened to from now on. Words and the names of noises, never
+	// sound: that is understood where the camera is, and does not leave it.
+	//
+	// An agent calls it for a camera it can listen to and for no other, which is
+	// how the hub knows that it can: every ask_seconds of the last answer with
+	// nothing heard, and as soon as something is. It listens to nothing until an
+	// answer says so.
+	//
+	// The hub keeps what the owner asked for at the time of the call, and drops
+	// the rest without a word: an agent that did not hear of a change yet is not
+	// at fault. FAILED_PRECONDITION as for Report, INVALID_ARGUMENT for more than
+	// 100 sounds. UNIMPLEMENTED from a hub older than this method, for which
+	// nothing is listened to.
+	Hear(ctx context.Context, in *HearRequest, opts ...grpc.CallOption) (*HearAnswer, error)
 }
 
 type registrarClient struct {
@@ -334,6 +350,15 @@ func (c *registrarClient) Report(ctx context.Context, in *ReportRequest, opts ..
 	return out, nil
 }
 
+func (c *registrarClient) Hear(ctx context.Context, in *HearRequest, opts ...grpc.CallOption) (*HearAnswer, error) {
+	out := new(HearAnswer)
+	err := c.cc.Invoke(ctx, Registrar_Hear_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RegistrarServer is the server API for Registrar service.
 // All implementations must embed UnimplementedRegistrarServer
 // for forward compatibility
@@ -351,6 +376,21 @@ type RegistrarServer interface {
 	// it is not registered yet, or bound to another. UNIMPLEMENTED from a hub
 	// older than this method, which records what somebody watches and no more.
 	Report(context.Context, *ReportRequest) (*ReportAnswer, error)
+	// What was heard near a camera the agent registered, and in return what its
+	// owner wants listened to from now on. Words and the names of noises, never
+	// sound: that is understood where the camera is, and does not leave it.
+	//
+	// An agent calls it for a camera it can listen to and for no other, which is
+	// how the hub knows that it can: every ask_seconds of the last answer with
+	// nothing heard, and as soon as something is. It listens to nothing until an
+	// answer says so.
+	//
+	// The hub keeps what the owner asked for at the time of the call, and drops
+	// the rest without a word: an agent that did not hear of a change yet is not
+	// at fault. FAILED_PRECONDITION as for Report, INVALID_ARGUMENT for more than
+	// 100 sounds. UNIMPLEMENTED from a hub older than this method, for which
+	// nothing is listened to.
+	Hear(context.Context, *HearRequest) (*HearAnswer, error)
 	mustEmbedUnimplementedRegistrarServer()
 }
 
@@ -363,6 +403,9 @@ func (UnimplementedRegistrarServer) Register(context.Context, *RegisterRequest) 
 }
 func (UnimplementedRegistrarServer) Report(context.Context, *ReportRequest) (*ReportAnswer, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Report not implemented")
+}
+func (UnimplementedRegistrarServer) Hear(context.Context, *HearRequest) (*HearAnswer, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Hear not implemented")
 }
 func (UnimplementedRegistrarServer) mustEmbedUnimplementedRegistrarServer() {}
 
@@ -413,6 +456,24 @@ func _Registrar_Report_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Registrar_Hear_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HearRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RegistrarServer).Hear(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Registrar_Hear_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RegistrarServer).Hear(ctx, req.(*HearRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Registrar_ServiceDesc is the grpc.ServiceDesc for Registrar service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -427,6 +488,10 @@ var Registrar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Report",
 			Handler:    _Registrar_Report_Handler,
+		},
+		{
+			MethodName: "Hear",
+			Handler:    _Registrar_Hear_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -1239,6 +1304,225 @@ var Cameras_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Happening",
 			Handler:    _Cameras_Happening_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "hub.proto",
+}
+
+const (
+	Sounds_Settings_FullMethodName = "/cams.api.hub.Sounds/Settings"
+	Sounds_Listen_FullMethodName   = "/cams.api.hub.Sounds/Listen"
+	Sounds_Heard_FullMethodName    = "/cams.api.hub.Sounds/Heard"
+	Sounds_Erase_FullMethodName    = "/cams.api.hub.Sounds/Erase"
+)
+
+// SoundsClient is the client API for Sounds service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type SoundsClient interface {
+	Settings(ctx context.Context, in *SoundSettingsRequest, opts ...grpc.CallOption) (*SoundSettings, error)
+	// What to listen to from now on. Nothing is, until the owner says so for that
+	// camera, and that the place is private and whoever comes there knows and
+	// agrees. A camera that is released is no longer listened to.
+	//
+	// FAILED_PRECONDITION when they do not say it, or when nothing can listen to
+	// that camera.
+	Listen(ctx context.Context, in *ListenRequest, opts ...grpc.CallOption) (*None, error)
+	// What was heard, the newest first.
+	Heard(ctx context.Context, in *HeardRequest, opts ...grpc.CallOption) (*HeardResponse, error)
+	// Everything that was heard near the camera goes. What it listens to stays as
+	// it is, and so does what it recorded.
+	Erase(ctx context.Context, in *EraseHeardRequest, opts ...grpc.CallOption) (*None, error)
+}
+
+type soundsClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewSoundsClient(cc grpc.ClientConnInterface) SoundsClient {
+	return &soundsClient{cc}
+}
+
+func (c *soundsClient) Settings(ctx context.Context, in *SoundSettingsRequest, opts ...grpc.CallOption) (*SoundSettings, error) {
+	out := new(SoundSettings)
+	err := c.cc.Invoke(ctx, Sounds_Settings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *soundsClient) Listen(ctx context.Context, in *ListenRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sounds_Listen_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *soundsClient) Heard(ctx context.Context, in *HeardRequest, opts ...grpc.CallOption) (*HeardResponse, error) {
+	out := new(HeardResponse)
+	err := c.cc.Invoke(ctx, Sounds_Heard_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *soundsClient) Erase(ctx context.Context, in *EraseHeardRequest, opts ...grpc.CallOption) (*None, error) {
+	out := new(None)
+	err := c.cc.Invoke(ctx, Sounds_Erase_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SoundsServer is the server API for Sounds service.
+// All implementations must embed UnimplementedSoundsServer
+// for forward compatibility
+type SoundsServer interface {
+	Settings(context.Context, *SoundSettingsRequest) (*SoundSettings, error)
+	// What to listen to from now on. Nothing is, until the owner says so for that
+	// camera, and that the place is private and whoever comes there knows and
+	// agrees. A camera that is released is no longer listened to.
+	//
+	// FAILED_PRECONDITION when they do not say it, or when nothing can listen to
+	// that camera.
+	Listen(context.Context, *ListenRequest) (*None, error)
+	// What was heard, the newest first.
+	Heard(context.Context, *HeardRequest) (*HeardResponse, error)
+	// Everything that was heard near the camera goes. What it listens to stays as
+	// it is, and so does what it recorded.
+	Erase(context.Context, *EraseHeardRequest) (*None, error)
+	mustEmbedUnimplementedSoundsServer()
+}
+
+// UnimplementedSoundsServer must be embedded to have forward compatible implementations.
+type UnimplementedSoundsServer struct {
+}
+
+func (UnimplementedSoundsServer) Settings(context.Context, *SoundSettingsRequest) (*SoundSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Settings not implemented")
+}
+func (UnimplementedSoundsServer) Listen(context.Context, *ListenRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Listen not implemented")
+}
+func (UnimplementedSoundsServer) Heard(context.Context, *HeardRequest) (*HeardResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Heard not implemented")
+}
+func (UnimplementedSoundsServer) Erase(context.Context, *EraseHeardRequest) (*None, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Erase not implemented")
+}
+func (UnimplementedSoundsServer) mustEmbedUnimplementedSoundsServer() {}
+
+// UnsafeSoundsServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to SoundsServer will
+// result in compilation errors.
+type UnsafeSoundsServer interface {
+	mustEmbedUnimplementedSoundsServer()
+}
+
+func RegisterSoundsServer(s grpc.ServiceRegistrar, srv SoundsServer) {
+	s.RegisterService(&Sounds_ServiceDesc, srv)
+}
+
+func _Sounds_Settings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SoundSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SoundsServer).Settings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sounds_Settings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SoundsServer).Settings(ctx, req.(*SoundSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sounds_Listen_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SoundsServer).Listen(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sounds_Listen_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SoundsServer).Listen(ctx, req.(*ListenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sounds_Heard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HeardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SoundsServer).Heard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sounds_Heard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SoundsServer).Heard(ctx, req.(*HeardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sounds_Erase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EraseHeardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SoundsServer).Erase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sounds_Erase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SoundsServer).Erase(ctx, req.(*EraseHeardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Sounds_ServiceDesc is the grpc.ServiceDesc for Sounds service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Sounds_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "cams.api.hub.Sounds",
+	HandlerType: (*SoundsServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Settings",
+			Handler:    _Sounds_Settings_Handler,
+		},
+		{
+			MethodName: "Listen",
+			Handler:    _Sounds_Listen_Handler,
+		},
+		{
+			MethodName: "Heard",
+			Handler:    _Sounds_Heard_Handler,
+		},
+		{
+			MethodName: "Erase",
+			Handler:    _Sounds_Erase_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
